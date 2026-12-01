@@ -2,9 +2,9 @@
 import numpy as np
 import pytest
 
-import pipeline
+import candidate_generation.pipeline as pipeline
 from data_loader import DatasetName
-from methods import LMKNNSearch
+from candidate_generation.methods import LMKNNSearch
 
 KIMA, YAQUT = DatasetName.KIMA, DatasetName.YAQUT
 COPENHAGEN, PARIS = ("55.6761", "12.5683"), ("48.8566", "2.3522")
@@ -119,7 +119,7 @@ def test_all_pairs_is_keyed_by_dataset_pair(source, target):
 
 
 def test_pipeline_distances_match_the_candidate_generator(source, target):
-    import candidate_generator
+    import candidate_generation.candidate_generator as candidate_generator
 
     ours = pipeline._distances(pipeline._points(source), pipeline._points(target))
     theirs = candidate_generator._distances(candidate_generator._points(source, source.ids),

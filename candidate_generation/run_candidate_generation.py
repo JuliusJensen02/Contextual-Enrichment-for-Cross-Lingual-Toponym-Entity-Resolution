@@ -24,22 +24,18 @@ a record has no coordinates always pass the filter.
 Every method parameter takes one or several values; each value is run and reported separately.
 `--out FILE.csv` also saves the table, one row per run.
 
-  python run_candidate_generation.py                          # samples of all test sets, all methods
-  python run_candidate_generation.py --full --max-km 10 25 50 100 250
-  python run_candidate_generation.py --full --phonetic both --tau 0 1 2 --k 1 3 5 10 --out results.csv
-  python run_candidate_generation.py --testset mehdie --methods PassJoin LM_kNN_search --show 3
+  python -m candidate_generation.run_candidate_generation                   # samples of all test sets, all methods
+  python -m candidate_generation.run_candidate_generation --full --max-km 10 25 50 100 250
+  python -m candidate_generation.run_candidate_generation --full --phonetic both --tau 0 1 2 --k 1 3 5 10 --out results.csv
+  python -m candidate_generation.run_candidate_generation --testset mehdie --methods PassJoin LM_kNN_search --show 3
 """
 import argparse
 import csv
-import sys
 import time
-from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))  # the repo root, for data_loader
-
-from candidate_generator import CandidateGenerator, within_distance  # noqa: E402
-from data_loader import TestSet, TestSetLoader, TestSetName  # noqa: E402
-from methods import LMKNNSearch, MinHashLSH, PassJoin, QGrams, TfidfKNN  # noqa: E402
+from candidate_generation.candidate_generator import CandidateGenerator, within_distance
+from candidate_generation.methods import LMKNNSearch, MinHashLSH, PassJoin, QGrams, TfidfKNN
+from data_loader import TestSet, TestSetLoader, TestSetName
 
 LOADER = TestSetLoader()
 

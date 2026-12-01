@@ -1,17 +1,11 @@
 """Shared by the experiment scripts: paths, the test sets, the cached geo filter and embeddings."""
-import sys
 from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-CANDIDATE_GENERATION = HERE.parent
-ROOT = CANDIDATE_GENERATION.parent
-for path in (ROOT, CANDIDATE_GENERATION):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
+from data_loader import DatasetName, TestSet, TestSetLoader, TestSetName
 
-from data_loader import DatasetName, TestSet, TestSetLoader, TestSetName  # noqa: E402
+CANDIDATE_GENERATION = Path(__file__).resolve().parents[1]
 
 RERUN = CANDIDATE_GENERATION / "results" / "rerun"   # everything the experiments write
 CACHE = RERUN / "cache"                              # embeddings and geo masks, not committed

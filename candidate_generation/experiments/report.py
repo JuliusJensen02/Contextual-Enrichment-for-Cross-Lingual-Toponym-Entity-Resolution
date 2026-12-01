@@ -1,16 +1,13 @@
-"""Collects the results of run_all.py: merges the CSVs into results/ and prints the tables that
-pipeline_explained.html shows.
+"""Collects the results of run_all.py: merges the CSVs into results/ and prints the tables of results/rerun/report.md.
 
-  python experiments/report.py              # print the tables, write the merged CSVs
-  python experiments/report.py --compare    # also compare with the CSVs from the previous run
+  python -m candidate_generation.experiments.report > candidate_generation/results/rerun/report.md
 """
-import argparse
 import csv
 import json
 from collections import defaultdict
 from pathlib import Path
 
-from common import CANDIDATE_GENERATION, LABELS, RERUN, load
+from candidate_generation.experiments.common import CANDIDATE_GENERATION, LABELS, RERUN, load
 
 RESULTS = CANDIDATE_GENERATION / "results"
 SETS = list(LABELS)
@@ -51,9 +48,6 @@ def table(head, rows):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--compare", action="store_true")
-    args = ap.parse_args()
     summary = {}
 
     # ------------------------------------------------------------------ test sets
@@ -186,61 +180,6 @@ def main():
     summary["step4_k"] = rows
 
     (RERUN / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf8")
-
-    if args.compare:
-        compare(totals, value)
-
-
-def compare(totals, value):
-    """MEHDIE and zh-ru did not change, so their numbers should match the previous run (git show
-    HEAD:candidate_generation/results/...)."""
-    import io
-    import subprocess
-
-    def previous(name):
-        text = subprocess.run(["git", "show", f"HEAD:candidate_generation/results/{name}"], capture_output=True,
-                              cwd=CANDIDATE_GENERATION, check=True).stdout.decode("utf8")
-        return list(csv.DictReader(io.StringIO(text)))
-
-    print("## Compared with the previous run (unchanged test sets)\n")
-    old = {}
-    for row in previous("sweep_parameters.csv"):
-        key = (row["testset"], row["method"], row["params"])
-        if row["pair"] == "ALL PAIRS" or key not in old:
-            old[key] = row
-    differences = defaultdict(list)
-    for key, row in old.items():
-        if key[0] != "pleiades-tm" and key in totals:
-            differences[key[0]].append((abs(float(row["PC"]) - float(totals[key]["PC"])),
-                                        abs(int(row["candidates"]) - int(totals[key]["candidates"])), key))
-    for testset, found in differences.items():
-        worst = max(found)
-        exact = sum(d[0] == 0 and d[1] == 0 for d in found)
-        print(f"step 2 {testset}: {len(found)} settings compared, {exact} identical, largest PC difference "
-              f"{worst[0]:.4f} ({worst[2][1]} {worst[2][2]}), largest |C| difference {max(d[1] for d in found):,}")
-
-    methods = {("TFIDF_kNN", "pieces 2-3"): "tfidf:2-3", ("TFIDF_kNN", "pieces 1-3"): "tfidf:1-3",
-               ("TFIDF_kNN", "pieces 2-4"): "tfidf:2-4", ("MinHash_LSH", "n=2"): "jaccard:2",
-               ("MinHash_LSH", "n=3"): "jaccard:3", ("Q_grams", "q=2"): "qgram:2", ("Q_grams", "q=3"): "qgram:3"}
-    labels = {"MEHDIE": "mehdie", "PLEIADES_TRISMEGISTOS": "pleiades-tm", "WIKIDATA_ZH_RU": "zh-ru"}
-    differences = defaultdict(list)
-    unknown = set()
-    for row in previous("sweep_combination.csv"):
-        testset = labels.get(row["testset"], row["testset"])
-        method = methods.get((row["phonetic_method"], row["params"]),
-                             {"PassJoin": "edit", "title only": "none"}.get(row["phonetic_method"]))
-        if method is None:
-            unknown.add((row["phonetic_method"], row["params"]))
-            continue
-        new = value.get((testset, "labse", method, float(row["title_weight"]), int(row["k"]), ""))
-        if new and testset != "pleiades-tm":
-            differences[testset, method].append((abs(float(row["PC"]) - new[0]), abs(int(row["candidates"]) - new[1])))
-    for (testset, method), found in sorted(differences.items()):
-        print(f"step 4 {testset} {method:10s}: {len(found)} rows, mean PC difference "
-              f"{sum(d[0] for d in found) / len(found):.4f}, largest {max(d[0] for d in found):.4f}, "
-              f"largest |C| difference {max(d[1] for d in found):,}")
-    if unknown:
-        print("not compared (unknown labels in the old file):", sorted(unknown))
 
 
 if __name__ == "__main__":

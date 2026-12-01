@@ -1,15 +1,15 @@
 """Computes once what every combination run needs: the LaBSE embedding of every title and the
 geo filter of every pair of datasets.
 
-  python experiments/prepare.py --testset mehdie
+  python -m candidate_generation.experiments.prepare --testset mehdie
 """
 import argparse
 
 import numpy as np
 
-from common import CACHE, CHUNK, MAX_KM, embedding_path, far_path, load
-from methods import LMKNNSearch
-from pipeline import _distances, _points
+from candidate_generation.experiments.common import CACHE, CHUNK, MAX_KM, embedding_path, far_path, load
+from candidate_generation.methods import LMKNNSearch
+from candidate_generation.pipeline import _distances, _points
 
 
 def main():

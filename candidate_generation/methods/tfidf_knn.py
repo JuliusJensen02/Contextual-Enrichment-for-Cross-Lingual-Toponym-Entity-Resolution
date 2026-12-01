@@ -1,4 +1,4 @@
-from base import KNNMethod
+from candidate_generation.methods.base import KNNMethod
 
 
 class TfidfKNN(KNNMethod):

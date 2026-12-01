@@ -10,7 +10,7 @@ two points if a record has several). Pairs where a record has no coordinates are
     coordinates ("geo pairs"), the only pairs the threshold decides about.
   - As a check the best threshold is also found by trying every one that matters (exhaustive).
 
-  python experiments/geo_threshold.py --testset pleiades-tm --out step1_geo_pleiades-tm.json
+  python -m candidate_generation.experiments.geo_threshold --testset pleiades-tm --out step1_geo_pleiades-tm.json
 
 For the gradient descent the distances of the geo pairs are summarised in a fine histogram over
 log-distance (6000 bins): tens of millions of pairs would otherwise be scored 800 times.
@@ -22,8 +22,8 @@ from pathlib import Path
 
 import numpy as np
 
-from common import CHUNK, load
-from pipeline import _distances, _points
+from candidate_generation.experiments.common import CHUNK, load
+from candidate_generation.pipeline import _distances, _points
 
 GRID = [1, 5, 10, 25, 50, 100, 250, 500, 1000]
 STARTS = [1, 10, 100, 1000]

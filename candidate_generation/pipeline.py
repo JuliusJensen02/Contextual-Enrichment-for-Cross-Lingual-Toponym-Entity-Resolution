@@ -1,4 +1,4 @@
-"""The candidate generation pipeline chosen by the experiments in results/EXPERIMENTS.md.
+"""The candidate generation pipeline chosen by the candidate generation experiment (see README.md).
 
 It uses only the title, the phonetic title (title_ipa) and the coordinates of a record:
 
@@ -13,26 +13,20 @@ It uses only the title, the phonetic title (title_ipa) and the coordinates of a 
   test_set = TestSetLoader().load(TestSetName.MEHDIE)
   CandidatePipeline(test_set.datasets).all_pairs()      # {(source, target): {(id_a, id_b), ...}}
 
-  python export_candidates.py               # writes datasets/03_candidate_generation/
+  python -m candidate_generation.export_candidates   # writes datasets/03_candidate_generation/
 
-  python pipeline.py                        # all test sets, full data: PC / PQ / RR / |C|
-  python pipeline.py --testset zh-ru --k 3 10
-
-Needs the repo root on sys.path (for data_loader), scikit-learn and sentence-transformers.
+  python -m candidate_generation.pipeline            # all test sets, full data: PC / PQ / RR / |C|
+  python -m candidate_generation.pipeline --testset zh-ru --k 3 10
 """
 import argparse
-import sys
 import time
 from itertools import combinations
-from pathlib import Path
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))  # the repo root, for data_loader
-
-from data_loader import Dataset, DatasetName, TestSetLoader, TestSetName  # noqa: E402
-from methods import LMKNNSearch  # noqa: E402
+from candidate_generation.methods import LMKNNSearch
+from data_loader import Dataset, DatasetName, TestSetLoader, TestSetName
 
 CHUNK = 1000  # source records scored at a time (keeps memory at CHUNK x target records)
 

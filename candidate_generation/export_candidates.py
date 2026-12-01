@@ -8,17 +8,16 @@ Every source record is a key, in the order of its dataset; its candidates are so
 best score first, and a record without candidates has an empty list. Read them back with
 TestSetLoader().load_candidates(...) from data_loader.
 
-  python export_candidates.py                       # all test sets
-  python export_candidates.py --testset pleiades-tm
-  python export_candidates.py --exclude Thurayya    # MEHDIE as Kima-Yaqut only
+  python -m candidate_generation.export_candidates                       # all test sets
+  python -m candidate_generation.export_candidates --testset pleiades-tm
+  python -m candidate_generation.export_candidates --exclude Thurayya    # MEHDIE as Kima-Yaqut only
 """
 import argparse
 import json
 import time
 from pathlib import Path
 
-from pipeline import TESTSETS, CandidatePipeline, TestSetLoader
-
+from candidate_generation.pipeline import TESTSETS, CandidatePipeline, TestSetLoader
 from data_loader.candidates import candidates_path
 
 DATASETS = Path(__file__).resolve().parents[1] / "datasets"

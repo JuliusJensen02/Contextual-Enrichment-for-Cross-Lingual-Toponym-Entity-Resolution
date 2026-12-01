@@ -1,4 +1,4 @@
-from base import BlockingMethod
+from candidate_generation.methods.base import BlockingMethod
 
 
 class MinHashLSH(BlockingMethod):

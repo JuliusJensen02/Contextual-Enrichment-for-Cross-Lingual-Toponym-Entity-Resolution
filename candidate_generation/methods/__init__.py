@@ -1,4 +1,4 @@
-"""The blocking methods. Each implements the BlockingMethod interface in base/."""
+"""The blocking methods. Each implements the BlockingMethod interface in base.py."""
 from .lm_knn_search import LMKNNSearch
 from .minhash_lsh import MinHashLSH
 from .pass_join import PassJoin

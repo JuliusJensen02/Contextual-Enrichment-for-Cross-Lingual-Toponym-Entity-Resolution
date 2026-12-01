@@ -9,7 +9,7 @@ scored in one go and written to a CSV, one row per (weight, k).
               Latin letters with anyascii: tfidf:2-3, jaccard:3, qgram:3, edit; or none
   --phonetic  a letter score on title_ipa: tfidf:2-3, jaccard:2, qgram:2, edit, jaro, ...; or none
 
-  python experiments/combination.py --testset pleiades-tm --title labse --phonetic tfidf:2-3 --out x.csv
+  python -m candidate_generation.experiments.combination --testset pleiades-tm --title labse --phonetic tfidf:2-3 --out x.csv
 
 Needs prepare.py to have run for the test set (geo filter and LaBSE embeddings).
 """
@@ -20,9 +20,9 @@ from pathlib import Path
 
 import numpy as np
 
-from common import CHUNK, MAX_KM, embedding_path, far_mask, load  # first: sets up sys.path
-from candidate_generator import CandidateGenerator  # noqa: I001
-from scores import Embedding, letter_scorer
+from candidate_generation.experiments.common import CHUNK, MAX_KM, embedding_path, far_mask, load
+from candidate_generation.candidate_generator import CandidateGenerator
+from candidate_generation.experiments.scores import Embedding, letter_scorer
 
 KS = [1, 3, 5, 10]
 TENTHS = range(11)                       # the weight on the title score, in tenths

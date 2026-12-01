@@ -4,8 +4,8 @@ import random
 import numpy as np
 import pytest
 
-from base import BlockingMethod, KNNMethod
-from methods import LMKNNSearch, MinHashLSH, PassJoin, QGrams, TfidfKNN
+from candidate_generation.methods.base import BlockingMethod, KNNMethod
+from candidate_generation.methods import LMKNNSearch, MinHashLSH, PassJoin, QGrams, TfidfKNN
 
 SOURCE = {"a1": "antakya", "a2": "damascus", "a3": "jerusalem"}
 TARGET = {"b1": "antakia", "b2": "damaskus", "b3": "baghdad"}

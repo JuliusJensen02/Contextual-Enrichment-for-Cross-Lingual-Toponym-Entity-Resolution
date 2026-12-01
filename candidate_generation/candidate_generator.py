@@ -6,7 +6,7 @@ blocking method first picks the pairs that are worth comparing: the "candidates"
 The CandidateGenerator holds the datasets (data_loader.Dataset) and does everything that is
 the same for every method: taking the names of the records, turning name pairs into record
 pairs, and the geo restriction. HOW names are compared is a BlockingMethod (the interface in
-base/blocking_method.py); one of the methods in methods/ is injected into it:
+methods/base.py); one of the methods in methods/ is injected into it:
 
   Q_grams        q_grams.py        key-based      names sharing most of their letter pieces
   PassJoin       pass_join.py      edit distance  names within `tau` letter edits (Levenshtein)
@@ -19,7 +19,7 @@ in the datasets (title_ipa), so that names in different scripts become comparabl
 phonetic=False they compare the names instead. LM_kNN_search always compares the names as
 written.
 
-The two kNN methods share their neighbour search through the base class in base/knn_method.py.
+The two kNN methods share their neighbour search through the KNNMethod base class in methods/base.py.
 
   test_set = TestSetLoader().load(TestSetName.MEHDIE)
   CandidateGenerator(test_set.datasets, PassJoin(tau=1)).all_pairs()             # every pair of its datasets
@@ -32,8 +32,6 @@ its name variants) or the phonetic (IPA) encoding of the title. Coordinates are 
 with `max_km` set, only places at most that far apart can become candidates (geo filter). The
 nearest-neighbour methods pick their k neighbours among the places that pass the filter; for
 the other methods the filter is applied to their candidates, which gives the same result.
-
-Needs the repo root on sys.path (for data_loader).
 """
 import math
 import re
@@ -42,7 +40,7 @@ from itertools import combinations
 
 import numpy as np
 
-from base import BlockingMethod
+from candidate_generation.methods.base import BlockingMethod
 from data_loader import Dataset, DatasetName
 
 
@@ -55,7 +53,7 @@ class CandidateGenerator:
                    with raw_names, i.e. LM_kNN_search, always compare the names as written.
         max_km:   geo restriction: only keep candidate pairs at most this many km apart
                    (default 100: one common threshold for all test sets, it loses no ground
-                   truth link in any of them, see results/EXPERIMENTS.md; None = no restriction).
+                   truth link in any of them, see results/rerun/report.md; None = no restriction).
                    Pairs where a record has no coordinates are always kept: distance cannot
                    rule them out."""
         self.datasets = {dataset.name: dataset for dataset in datasets}

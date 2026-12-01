@@ -5,9 +5,9 @@ from argparse import Namespace
 
 import pytest
 
-import run_candidate_generation as runner
+import candidate_generation.run_candidate_generation as runner
 from data_loader import DatasetName, TestSet, TestSetName
-from methods import LMKNNSearch, PassJoin
+from candidate_generation.methods import LMKNNSearch, PassJoin
 
 KIMA, YAQUT, THURAYYA = DatasetName.KIMA, DatasetName.YAQUT, DatasetName.THURAYYA
 

@@ -2,10 +2,10 @@
 import numpy as np
 import pytest
 
-from base import BlockingMethod
-from candidate_generator import CandidateGenerator, _distances, _km, _points, within_distance
+from candidate_generation.methods.base import BlockingMethod
+from candidate_generation.candidate_generator import CandidateGenerator, _distances, _km, _points, within_distance
 from data_loader import DatasetName
-from methods import PassJoin, TfidfKNN
+from candidate_generation.methods import PassJoin, TfidfKNN
 
 KIMA, YAQUT, THURAYYA = DatasetName.KIMA, DatasetName.YAQUT, DatasetName.THURAYYA
 

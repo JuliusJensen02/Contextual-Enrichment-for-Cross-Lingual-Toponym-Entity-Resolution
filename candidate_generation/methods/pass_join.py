@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from base import BlockingMethod
+from candidate_generation.methods.base import BlockingMethod
 
 
 class PassJoin(BlockingMethod):
