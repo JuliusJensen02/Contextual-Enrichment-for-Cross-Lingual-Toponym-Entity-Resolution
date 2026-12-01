@@ -1,4 +1,10 @@
 # pip install -r requirements.txt
+#
+# GPU: install torch for your GPU BEFORE the line above, otherwise pip keeps or installs the CPU build.
+#   NVIDIA (RTX 50xx needs CUDA 12.8+; driver must support the CUDA version):
+#     pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu132
+#   AMD: see Methods/ditto/USING_OUR_DATA.md
+#   Check: python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
 # Data handling (scripts/, candidate_generation/run_candidate_generation.py)
 pandas
@@ -14,7 +20,8 @@ pypinyin                # Chinese names -> pinyin for the phonetic (IPA) encodin
 
 # Experiments (candidate_generation/experiments/)
 scipy                   # sparse score matrices
-torch>=2.3              # Ditto native AMP and geo_threshold.py
+torch>=2.3              # Ditto native AMP and geo_threshold.py; see the GPU note at the top
+xgboost>=3.0            # bi-encoder classifier (Methods/bi_encoder/)
 rapidfuzz               # edit distance and Jaro-Winkler scores
 anyascii                # titles in Latin letters for the letter-based title scores
 
