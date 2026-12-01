@@ -1,4 +1,10 @@
-"""Generate minimized TSV files from the project's seven source datasets."""
+"""Write the minimized datasets (datasets/02_minimized_datasets/): one TSV per dataset with only the
+attributes used for matching, under the same column names in every dataset.
+
+    python -m dataset_preparation.minimize_datasets
+
+Reads datasets/01_cleaned_datasets/ (MEHDIE, Pleiades, Trismegistos) and datasets/00_original_datasets/ (Wikidata).
+"""
 
 import csv
 import sys
@@ -31,109 +37,18 @@ MEHDIE_FILES = ("yaqut.tsv", "kima.tsv", "thurayya.tsv")
 # The source column holding the record id (the ground truth files in datasets/em refer to it).
 ID_COLUMNS = {"pleiades.tsv": "pleiades_id", "trismegistos.tsv": "trismegistos_id"}
 
+_SHARED_FIELDS = ["id", "title", "title_ipa", "name_variants", "lat", "lon", "country"]
+_MEHDIE_FIELDS = _SHARED_FIELDS + ["begin_date", "end_date", "types", "description"]
+_WIKIDATA_FIELDS = _SHARED_FIELDS + ["wiki_title", "capital", "neighbours", "population", "inception", "dissolved",
+                                     "instance_of_label", "described_by", "description"]
 OUTPUT_FIELDS = {
-    "pleiades.tsv": [
-        "id",
-        "title",
-        "title_ipa",
-        "name_variants",
-        "lat",
-        "lon",
-        "country",
-        "begin_date",
-        "end_date",
-        "types",
-        "details",
-        "description",
-    ],
-    "trismegistos.tsv": [
-        "id",
-        "title",
-        "title_ipa",
-        "name_variants",
-        "lat",
-        "lon",
-        "country",
-        "begin_date",
-        "end_date",
-        "types",
-        "text_snippets",
-    ],
-    "yaqut.tsv": [
-        "id",
-        "title",
-        "title_ipa",
-        "name_variants",
-        "lat",
-        "lon",
-        "country",
-        "begin_date",
-        "end_date",
-        "types",
-        "description",
-    ],
-    "kima.tsv": [
-        "id",
-        "title",
-        "title_ipa",
-        "name_variants",
-        "lat",
-        "lon",
-        "country",
-        "begin_date",
-        "end_date",
-        "types",
-        "description",
-    ],
-    "thurayya.tsv": [
-        "id",
-        "title",
-        "title_ipa",
-        "name_variants",
-        "lat",
-        "lon",
-        "country",
-        "begin_date",
-        "end_date",
-        "types",
-        "description",
-    ],
-    "wikidata_ru.tsv": [
-        "id",
-        "title",
-        "title_ipa",
-        "name_variants",
-        "lat",
-        "lon",
-        "country",
-        "wiki_title",
-        "capital",
-        "neighbours",
-        "population",
-        "inception",
-        "dissolved",
-        "instance_of_label",
-        "described_by",
-        "description",
-    ],
-    "wikidata_zh.tsv": [
-        "id",
-        "title",
-        "title_ipa",
-        "name_variants",
-        "lat",
-        "lon",
-        "country",
-        "wiki_title",
-        "capital",
-        "neighbours",
-        "population",
-        "inception",
-        "dissolved",
-        "instance_of_label",
-        "described_by",
-        "description",
-    ],
+    "pleiades.tsv": _SHARED_FIELDS + ["begin_date", "end_date", "types", "details", "description"],
+    "trismegistos.tsv": _SHARED_FIELDS + ["begin_date", "end_date", "types", "text_snippets"],
+    "yaqut.tsv": _MEHDIE_FIELDS,
+    "kima.tsv": _MEHDIE_FIELDS,
+    "thurayya.tsv": _MEHDIE_FIELDS,
+    "wikidata_ru.tsv": _WIKIDATA_FIELDS,
+    "wikidata_zh.tsv": _WIKIDATA_FIELDS,
 }
 
 MEHDIE_MULTI_VALUE_FIELDS = (
@@ -202,7 +117,7 @@ def transform(filename, row):
         )
     elif filename in MEHDIE_FILES:
         result.update(
-            id = row.get("id"),
+            id=row.get("id"),
             name_variants=row.get("name_variants", ""),
             country=combine(row, ["ccodes", "relation"]),
             begin_date=row.get("begin_date", ""),

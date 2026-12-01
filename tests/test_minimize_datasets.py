@@ -1,4 +1,4 @@
-"""scripts/minimize_datasets.py: mapping the source datasets to the minimized schema."""
+"""dataset_preparation/minimize_datasets.py: mapping the source datasets to the minimized schema."""
 import csv
 
 import pytest
