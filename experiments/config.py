@@ -24,8 +24,8 @@ def combinations() -> list[list[str]]:
 
 COMBINATIONS = combinations()
 
-METHODS = ["bi_encoder", "ditto", "llm_zero_shot", "llm_few_shot"]
-TRAINED_METHODS = ["bi_encoder", "ditto"]
+METHODS = ["bi_encoder", "deeper", "ditto", "llm_zero_shot", "llm_few_shot"]
+TRAINED_METHODS = ["bi_encoder", "deeper", "ditto"]
 
 SEEDS = [13]
 

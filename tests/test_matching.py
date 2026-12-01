@@ -251,7 +251,7 @@ def test_call_matching_methods_requires_classifier(pair):
 
 def test_call_matching_methods_runs_deeper(monkeypatch, pair):
     monkeypatch.setattr(
-        "experiments.matching.match_probabilities",
+        "Methods.deepER.deeper.match_probabilities",
         lambda classifier, query, candidates: [0.8, 0.6],
     )
 

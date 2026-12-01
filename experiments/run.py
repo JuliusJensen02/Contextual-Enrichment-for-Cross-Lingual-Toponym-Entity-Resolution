@@ -37,6 +37,19 @@ def predict_bi_encoder(pairs, test_set, combination, seed):
             for pair in pairs for candidate in pair.candidates if next(probabilities) >= threshold}
 
 
+def predict_deeper(pairs, test_set, combination, seed):
+    from Methods.deepER.deeper import load_classifier, pair_features
+
+    model_dir = MODELS_DIR / "deeper" / run_name(test_set, combination, seed)
+    classifier = load_classifier(model_dir / "model.joblib")
+    threshold = json.loads((model_dir / "threshold.json").read_text())["threshold"]
+
+    X, _ = pair_features(pairs)
+    probabilities = iter(classifier.predict_proba(X)[:, 1])
+    return {(pair.query.id, candidate.id)
+            for pair in pairs for candidate in pair.candidates if next(probabilities) >= threshold}
+
+
 def predict_ditto(pairs, test_set, combination, seed):
     from experiments.matching import load_ditto_model, match_with_ditto
 
@@ -69,6 +82,7 @@ def predict_llm_few_shot(pairs, test_set, combination, seed):
 
 PREDICTORS = {
     "bi_encoder": predict_bi_encoder,
+    "deeper": predict_deeper,
     "ditto": predict_ditto,
     "llm_zero_shot": predict_llm_zero_shot,
     "llm_few_shot": predict_llm_few_shot,

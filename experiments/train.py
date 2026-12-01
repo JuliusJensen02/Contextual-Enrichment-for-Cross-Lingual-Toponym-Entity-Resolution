@@ -53,6 +53,25 @@ def train_bi_encoder(test_set, combination, seed):
     (out / "threshold.json").write_text(json.dumps({"threshold": best["threshold"], "params": best["params"]}, indent=2))
 
 
+# ------------------------------------------------------------------ DeepER
+
+def train_deeper(test_set, combination, seed):
+    """Random forest on the train split; the decision threshold is tuned on the validation split (F-beta)."""
+    out = MODELS_DIR / "deeper" / run_name(test_set, combination, seed)
+    if (out / "model.joblib").exists():
+        return
+    from Methods.bi_encoder.tune_gradientboost import tune_threshold
+    from Methods.deepER.deeper import pair_features, save_classifier, train_classifier
+
+    clf = train_classifier(load_pairs(test_set, attribute_categories=combination, dataset_type="train"), seed=seed)
+    X_va, y_va = pair_features(load_pairs(test_set, attribute_categories=combination, dataset_type="validation"))
+    threshold = tune_threshold(y_va, clf.predict_proba(X_va)[:, 1], BETA)
+
+    out.mkdir(parents=True, exist_ok=True)
+    save_classifier(clf, out / "model.joblib")
+    (out / "threshold.json").write_text(json.dumps({"threshold": threshold}, indent=2))
+
+
 # ------------------------------------------------------------------ Ditto
 
 def write_ditto_split(pairs, path):
@@ -101,7 +120,7 @@ def train_ditto(test_set, combination, seed):
 
 # ------------------------------------------------------------------ main
 
-TRAINERS = {"bi_encoder": train_bi_encoder, "ditto": train_ditto}
+TRAINERS = {"bi_encoder": train_bi_encoder, "deeper": train_deeper, "ditto": train_ditto}
 
 
 def main():

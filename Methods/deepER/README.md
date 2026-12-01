@@ -1,32 +1,27 @@
 # DeepER
 
-1. Represent each populated text attribute with a multilingual LaBSE vector:
-   the title plus one per attribute category of `experiments/data_preparation.py`
-   (name_variants, relation, classification, description). When an attribute has
-   several values (e.g. name variants), their vectors are mean-pooled.
-2. Build an attribute-wise similarity vector for each query/candidate pair,
-   plus IPA similarity, minimum coordinate distance, and temporal overlap/gap.
-3. Train a balanced random forest on labelled matches and non-matches. Missing
-   features are imputed with 0 and flagged with missingness indicators.
+A DeepER-style matcher for one query record and one candidate record.
 
-LaBSE replaces the paper's monolingual GloVe lookup so names and descriptions
-from different languages are compared in a shared embedding space.
+1. Every text attribute is encoded with multilingual LaBSE: the title plus one
+   attribute per attribute category in `experiments/data_preparation.py`
+   (name_variants, relation, classification, description). An attribute with
+   several values (e.g. several name variants) gets the mean of their vectors.
+2. Each query/candidate pair becomes a feature vector: the cosine similarity per
+   text attribute, IPA similarity of the titles, the minimum distance between the
+   coordinates, and temporal overlap/gap. A feature is missing (NaN) when either
+   record lacks the attribute.
+3. A balanced random forest is trained on the labelled train split. Missing
+   features are set to 0 and flagged with indicator columns.
+4. **The decision threshold is tuned on the validation split**: the threshold that
+   gives the best F-beta (`BETA` in `experiments/config.py`) on the validation
+   pairs is saved with the model and used on the test split.
 
-## Usage
+LaBSE replaces the paper's monolingual GloVe vectors, so names and descriptions
+in different languages and scripts are compared in one embedding space.
 
-```python
-from experiments import load_pairs
-from experiments.matching import call_matching_methods
-from Methods.deepER.deeper import train_classifier, save_classifier, load_classifier
+## Running
 
-train_pairs = load_pairs(test_set, source, target, categories, dataset_type="train")
-classifier = train_classifier(train_pairs)
-save_classifier(classifier, "deeper_model.joblib")   # optional; reload with load_classifier
+DeepER is trained and evaluated by the entity matching experiment:
 
-test_pairs = load_pairs(test_set, source, target, categories, dataset_type="test")
-results = call_matching_methods(test_pairs, methods=("deeper",), deeper_classifier=classifier, deeper_threshold=0.5)
-```
-
-`results["deeper"]` contains one list per query with
-`{"candidate": id, "match": bool, "probability": float}` per candidate, the
-same format as Ditto.
+    python -m experiments.train   # writes experiments/models/deeper/<run>/model.joblib + threshold.json
+    python -m experiments.run     # adds the test-split results to experiments/results/results.csv

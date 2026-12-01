@@ -123,7 +123,7 @@ def compare(a, b) -> list[float]:
     return features
 
 
-def _pair_features(pairs) -> tuple[np.ndarray, np.ndarray]:
+def pair_features(pairs) -> tuple[np.ndarray, np.ndarray]:
     """One feature row and label per query-candidate in the prepared Pairs."""
     records = {}
     for pair in pairs:
@@ -145,7 +145,7 @@ def train_classifier(pairs, seed: int = 42, **params):
 
     Missing features are set to 0 and flagged with indicator columns.
     """
-    X, y = _pair_features(pairs)
+    X, y = pair_features(pairs)
     if set(y.tolist()) != {0, 1}:
         raise ValueError("Training pairs need both matches and non-matches.")
     forest = {"n_estimators": 300, "min_samples_leaf": 2, "class_weight": "balanced_subsample", "n_jobs": -1}
