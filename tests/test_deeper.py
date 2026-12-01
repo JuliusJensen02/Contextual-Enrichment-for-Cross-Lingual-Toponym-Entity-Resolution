@@ -1,203 +1,74 @@
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
-from Methods.deepER.deeper import (
-    FEATURE_NAMES,
-    DeepERFeatureExtractor,
-    compare_records,
-    load_classifier,
-    match_probability,
-    train_classifier,
-    training_data,
-)
+import Methods.deepER.deeper as deeper
 from experiments.data_preparation import Pair
 
+VECTORS = {
+    "Babylon": [1.0, 0.0],
+    "Bābili": [0.8, 0.6],
+    "Egypt": [0.0, 1.0],
+    "Aegyptus": [0.0, 1.0],
+    "city": [1.0, 0.0],
+}
 
-class FakeMultilingualEncoder:
+
+class FakeEncoder:
     def __init__(self):
         self.calls = []
 
     def encode(self, texts, **kwargs):
-        self.calls.append(tuple(texts))
-        vectors = {
-            "Babylon": [1.0, 0.0],
-            "Bābili": [0.8, 0.6],
-            "Egypt": [0.0, 1.0],
-            "Aegyptus": [0.0, 1.0],
-            "city": [1.0, 0.0],
-        }
-        return np.asarray([vectors[text] for text in texts], dtype=np.float32)
+        self.calls.append(list(texts))
+        return np.asarray([VECTORS[text] for text in texts], dtype=np.float32)
 
 
-def record(record_id, title, *, variants="", country="", lat="", lon="", begin="", end="", ipa=""):
+@pytest.fixture
+def encoder(monkeypatch):
+    fake = FakeEncoder()
+    monkeypatch.setattr(deeper, "get_model", lambda: fake)
+    return fake
+
+
+def record(record_id, title, *, country="", lat="", lon="", begin="", end="", ipa=""):
     return SimpleNamespace(
-        id=record_id,
-        title=title,
-        name_variants=variants,
-        wiki_title="",
-        title_ipa=ipa,
-        country=country,
-        capital="",
-        neighbours="",
-        population="",
-        types="city",
-        instance_of_label="",
-        details="",
-        described_by="",
-        description="",
-        text_snippets="",
-        lat=lat,
-        lon=lon,
-        begin_date=begin,
-        end_date=end,
-        inception="",
-        dissolved="",
+        id=record_id, title=title, name_variants="", title_ipa=ipa, country=country, types="city",
+        lat=lat, lon=lon, begin_date=begin, end_date=end,
     )
 
 
-def test_deeper_features_use_multilingual_vectors_and_toponym_attributes():
-    encoder = FakeMultilingualEncoder()
-    extractor = DeepERFeatureExtractor(encoder)
-    source = record(
-        "s1",
-        "Babylon",
-        country="Egypt",
-        lat="30",
-        lon="31",
-        begin="-500",
-        end="100",
-        ipa="bæbɪlən",
-    )
-    target = record(
-        "t1",
-        "Bābili",
-        country="Aegyptus",
-        lat="30",
-        lon="31",
-        begin="-200",
-        end="200",
-        ipa="bæbɪlən",
-    )
+def test_features_combine_text_similarity_and_toponym_attributes(encoder):
+    source = record("s1", "Babylon", country="Egypt", lat="30", lon="31", begin="-500", end="100", ipa="bæbɪlən")
+    target = record("t1", "Bābili", country="Aegyptus", lat="30", lon="31", begin="-200", end="200", ipa="bæbɪlən")
 
-    features = compare_records(source, target, extractor)
+    features = deeper.compare(*deeper.encode_records([source, target]))
 
-    assert len(features) == len(FEATURE_NAMES)
-    assert features[0] == np.float32(0.8)
-    assert features[1] == 1.0
-    assert features[2] == 1.0
-    assert features[4] == 1.0
-    assert features[5] == 0.0
-    assert features[6:] == [1.0, 0.0]
-    assert encoder.calls.count(("city",)) == 1
+    assert len(features) == len(deeper.FEATURE_NAMES)
+    assert features[0] == pytest.approx(0.8)              # title
+    assert np.isnan(features[1])                          # name_variants missing
+    assert features[2:4] == pytest.approx([1.0, 1.0])     # relation, classification
+    assert np.isnan(features[4])                          # description missing
+    assert features[5:] == pytest.approx([1.0, 0.0, 1.0, 0.0])
+    assert len(encoder.calls) == 1                        # one batched call, each text once
+    assert sorted(encoder.calls[0]) == sorted(set(encoder.calls[0]))
 
 
-def test_training_data_flattens_pair_labels_and_rejects_misaligned_labels():
-    extractor = DeepERFeatureExtractor(FakeMultilingualEncoder())
+def test_train_save_load_and_match(encoder, tmp_path):
     query = record("s1", "Babylon")
-    candidate = record("t1", "Bābili")
-    pair = Pair(query=query, candidates=[candidate], labels=[True])
+    positive, negative = record("t1", "Bābili"), record("t2", "city", country="Egypt")
+    pair = Pair(query, [positive, negative], [True, False])
 
-    features, labels = training_data([pair], extractor)
+    classifier = deeper.train_classifier([pair], n_estimators=5)
+    deeper.save_classifier(classifier, tmp_path / "deeper.joblib")
+    loaded = deeper.load_classifier(tmp_path / "deeper.joblib")
 
-    assert features.shape == (1, len(FEATURE_NAMES))
-    assert labels.tolist() == [1]
-
-    invalid_pair = Pair(query=query, candidates=[candidate], labels=[])
-    try:
-        training_data([invalid_pair], extractor)
-    except ValueError as error:
-        assert "candidates but 0 labels" in str(error)
-    else:
-        raise AssertionError("Mismatched candidate labels must be rejected.")
+    probabilities = deeper.match_probabilities(loaded, query, [positive, negative])
+    assert len(probabilities) == 2
+    assert all(0.0 <= p <= 1.0 for p in probabilities)
 
 
-def test_prepare_pairs_batches_unique_attribute_texts():
-    encoder = FakeMultilingualEncoder()
-    extractor = DeepERFeatureExtractor(encoder, batch_size=2)
-    pairs = [
-        Pair(
-            query=record("s1", "Babylon", country="Egypt"),
-            candidates=[record("t1", "Bābili", country="Aegyptus")],
-            labels=[True],
-        ),
-        Pair(
-            query=record("s2", "Babylon", country="Egypt"),
-            candidates=[record("t2", "city", country="Aegyptus")],
-            labels=[False],
-        ),
-    ]
-
-    extractor.prepare_pairs(pairs)
-    features, labels = training_data(pairs, extractor)
-
-    assert labels.tolist() == [1, 0]
-    assert features.shape == (2, len(FEATURE_NAMES))
-    assert len(encoder.calls) == 4
-    assert sum(len(call) for call in encoder.calls) == 6
-
-
-def test_classifier_trains_saves_and_scores_project_pairs(tmp_path):
-    extractor = DeepERFeatureExtractor(FakeMultilingualEncoder())
-    query = record("s1", "Babylon")
-    positive = record("t1", "Bābili")
-    negative = record("t2", "city")
-    pair = Pair(query=query, candidates=[positive, negative], labels=[True, False])
-
-    classifier = train_classifier([pair], extractor, n_estimators=10)
-    model_path = tmp_path / "deeper.joblib"
-
-    import joblib
-
-    joblib.dump(classifier, model_path)
-    loaded = load_classifier(model_path)
-
-    assert loaded.n_features_in_ == len(FEATURE_NAMES)
-    assert 0.0 <= match_probability(loaded, query, positive, extractor) <= 1.0
-
-
-def test_model_loader_uses_hf_token_from_environment(monkeypatch, tmp_path):
-    import sys
-    import types
-
-    calls = []
-
-    class FakeSentenceTransformer:
-        def __init__(self, model_name, *, token):
-            calls.append((model_name, token))
-
-    fake_module = types.ModuleType("sentence_transformers")
-    fake_module.SentenceTransformer = FakeSentenceTransformer
-    monkeypatch.setitem(sys.modules, "sentence_transformers", fake_module)
-    monkeypatch.setenv("HF_TOKEN", "test-token")
-
-    model = DeepERFeatureExtractor()._get_model()
-
-    assert isinstance(model, FakeSentenceTransformer)
-    assert calls == [("sentence-transformers/LaBSE", "test-token")]
-
-
-def test_model_loader_reads_project_env_file_when_token_is_not_exported(monkeypatch, tmp_path):
-    import sys
-    import types
-    import Methods.deepER.deeper as deeper
-
-    calls = []
-
-    class FakeSentenceTransformer:
-        def __init__(self, model_name, *, token):
-            calls.append((model_name, token))
-
-    fake_module = types.ModuleType("sentence_transformers")
-    fake_module.SentenceTransformer = FakeSentenceTransformer
-    monkeypatch.setitem(sys.modules, "sentence_transformers", fake_module)
-
-    env_file = tmp_path / ".env"
-    env_file.write_text("HF_TOKEN: project-token\n", encoding="utf-8")
-    monkeypatch.setattr(deeper, "__file__", str(tmp_path / "Methods" / "deepER" / "deeper.py"))
-    monkeypatch.delenv("HF_TOKEN", raising=False)
-
-    model = DeepERFeatureExtractor()._get_model()
-
-    assert isinstance(model, FakeSentenceTransformer)
-    assert calls == [("sentence-transformers/LaBSE", "project-token")]
+def test_train_requires_both_labels(encoder):
+    pair = Pair(record("s1", "Babylon"), [record("t1", "Bābili")], [True])
+    with pytest.raises(ValueError, match="both matches and non-matches"):
+        deeper.train_classifier([pair])

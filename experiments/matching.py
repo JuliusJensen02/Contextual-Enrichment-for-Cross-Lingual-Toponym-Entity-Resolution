@@ -5,6 +5,7 @@ import sys
 from dataclasses import fields, is_dataclass
 from pathlib import Path
 
+from Methods.deepER.deeper import match_probabilities
 from Methods.llm_integration.create_prompt import SYSTEM_PROMPT, create_prompt
 from Methods.llm_integration.llm_calls import LLMClient
 
@@ -46,11 +47,14 @@ def match_with_bi_encoder(classifier, query, candidate, threshold: float):
     )
 
 
-def match_with_deeper(classifier, query, candidate, threshold: float):
-    """Run the DeepER classifier for one query/candidate pair."""
-    from Methods.deepER.deeper import is_match
-
-    return is_match(classifier, query, candidate, threshold)
+def match_with_deeper(classifier, query, candidates, threshold: float = 0.5) -> list[dict]:
+    """Score query/candidate pairs with a DeepER classifier."""
+    # Load the trained classifier before this method is called,
+    # for example with Methods.deepER.deeper.load_classifier("path/to/model.joblib").
+    return [
+        {"candidate": candidate.id, "match": probability >= threshold, "probability": probability}
+        for candidate, probability in zip(candidates, match_probabilities(classifier, query, candidates))
+    ]
 
 
 def load_ditto_model(
@@ -180,20 +184,13 @@ def call_matching_methods(
         if "deeper" in methods:
             if deeper_classifier is None:
                 raise ValueError("deeper_classifier is required when using the deeper method")
-            from Methods.deepER.deeper import get_default_extractor
-
-            get_default_extractor().prepare_pairs(pairs)
             results["deeper"].append(
-                [
-                    match_with_deeper(
-                        deeper_classifier,
-                        pair.query,
-                        candidate,
-                        deeper_threshold,
-                    )
-                    | {"candidate": candidate.id}
-                    for candidate in pair.candidates
-                ]
+                match_with_deeper(
+                    deeper_classifier,
+                    pair.query,
+                    pair.candidates,
+                    deeper_threshold,
+                )
             )
 
         if "ditto" in methods:
