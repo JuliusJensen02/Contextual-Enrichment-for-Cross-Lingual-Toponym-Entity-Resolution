@@ -24,13 +24,13 @@ def get_model():
     return _model
 
 
-# One text attribute per attribute category in experiments/data_preparation.py (title is always loaded),
+# One text attribute per attribute category in entity_matching/data_preparation.py (title is always loaded),
 # built from the Record fields that category covers in each dataset. title_ipa (name_variants) is compared
-# phonetically, and the absolute and temporal categories numerically, in compare().
+# phonetically, and the absolute_geography and temporal categories numerically, in compare().
 TEXT_FIELDS = {
     "title": ("title",),
     "name_variants": ("name_variants", "wiki_title"),
-    "relation": ("country", "capital", "neighbours", "population"),
+    "relational_geography": ("country", "capital", "neighbours", "population"),
     "classification": ("types", "instance_of_label"),
     "description": ("details", "described_by", "description", "text_snippets"),
 }
@@ -141,7 +141,7 @@ def pair_features(pairs) -> tuple[np.ndarray, np.ndarray]:
 
 
 def train_classifier(pairs, seed: int = 42, **params):
-    """Train a balanced random forest on labelled Pairs from experiments.data_preparation.load_pairs.
+    """Train a balanced random forest on labelled Pairs from entity_matching.data_preparation.load_pairs.
 
     Missing features are set to 0 and flagged with indicator columns.
     """
@@ -165,12 +165,3 @@ def load_classifier(path):
     if getattr(clf, "n_features_in_", None) != len(FEATURE_NAMES):
         raise ValueError(f"Model was trained with a different feature set; expected {', '.join(FEATURE_NAMES)}.")
     return clf
-
-
-def match_probabilities(clf, query, candidates) -> list[float]:
-    """Match probability for each candidate of one query."""
-    if not candidates:
-        return []
-    query_enc, *candidate_encs = encode_records([query, *candidates])
-    X = np.array([compare(query_enc, enc) for enc in candidate_encs], dtype=np.float32)
-    return clf.predict_proba(X)[:, 1].tolist()

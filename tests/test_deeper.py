@@ -3,8 +3,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-import Methods.deepER.deeper as deeper
-from experiments.data_preparation import Pair
+import entity_matching.methods.deeper.deeper as deeper
+from entity_matching.data_preparation import Pair
 
 VECTORS = {
     "Babylon": [1.0, 0.0],
@@ -47,7 +47,7 @@ def test_features_combine_text_similarity_and_toponym_attributes(encoder):
     assert len(features) == len(deeper.FEATURE_NAMES)
     assert features[0] == pytest.approx(0.8)              # title
     assert np.isnan(features[1])                          # name_variants missing
-    assert features[2:4] == pytest.approx([1.0, 1.0])     # relation, classification
+    assert features[2:4] == pytest.approx([1.0, 1.0])     # relational_geography, classification
     assert np.isnan(features[4])                          # description missing
     assert features[5:] == pytest.approx([1.0, 0.0, 1.0, 0.0])
     assert len(encoder.calls) == 1                        # one batched call, each text once
@@ -63,7 +63,8 @@ def test_train_save_load_and_match(encoder, tmp_path):
     deeper.save_classifier(classifier, tmp_path / "deeper.joblib")
     loaded = deeper.load_classifier(tmp_path / "deeper.joblib")
 
-    probabilities = deeper.match_probabilities(loaded, query, [positive, negative])
+    X, _ = deeper.pair_features([pair])
+    probabilities = loaded.predict_proba(X)[:, 1]
     assert len(probabilities) == 2
     assert all(0.0 <= p <= 1.0 for p in probabilities)
 

@@ -1,0 +1,56 @@
+import numpy as np
+import pytest
+
+import entity_matching.methods.bi_encoder.bi_encoder as bi_encoder
+from data_loader import DatasetName, Record
+from entity_matching.data_preparation import Pair
+
+
+class FakeEncoder:
+    def encode(self, texts, **kwargs):
+        return np.array([[1.0, 0.0] if text.startswith("B") else [0.0, 1.0] for text in texts], dtype=np.float32)
+
+
+@pytest.fixture(autouse=True)
+def encoder(monkeypatch):
+    monkeypatch.setattr(bi_encoder, "get_model", lambda: FakeEncoder())
+
+
+def record(dataset, record_id, title, **fields):
+    return Record(dataset, record_id, title=title, **fields)
+
+
+def test_features_are_read_from_the_record_fields():
+    query = record(DatasetName.KIMA, "1", "Babylon", lat="30", lon="31", begin_date="-500", end_date="100")
+    candidate = record(DatasetName.YAQUT, "1", "Bābil", lat="30", lon="31", inception="-200", dissolved="200",
+                       instance_of_label="city")
+
+    X, y = bi_encoder.pair_features([Pair(query, [candidate], [True])])
+
+    features = dict(zip(bi_encoder.FEATURE_NAMES, X[0]))
+    assert features["name_cos"] == pytest.approx(1.0)
+    assert np.isnan(features["classification_cos"])            # the query has no type
+    assert features["geo_km"] == pytest.approx(0.0)
+    assert (features["temporal_overlap"], features["temporal_gap_years"]) == (1.0, 0.0)
+    assert y.tolist() == [1]
+
+
+def test_several_points_count_as_no_coordinates():
+    query = record(DatasetName.KIMA, "1", "Babylon", lat="30|31", lon="31|32")
+    candidate = record(DatasetName.YAQUT, "1", "Bābil", lat="30", lon="31")
+
+    X, _ = bi_encoder.pair_features([Pair(query, [candidate], [True])])
+
+    assert np.isnan(X[0][bi_encoder.FEATURE_NAMES.index("geo_km")])
+
+
+def test_tune_returns_a_model_with_its_validation_threshold():
+    rng = np.random.default_rng(0)
+    y = np.array([0, 1] * 20)
+    X = np.c_[y + rng.normal(0, 0.1, len(y)), rng.normal(size=len(y))].astype(np.float32)
+    X = np.c_[X, np.zeros((len(y), len(bi_encoder.FEATURE_NAMES) - 2), dtype=np.float32)]
+
+    best = bi_encoder.tune(X, y, X, y, trials=2, beta=5.0, seed=13)
+
+    assert set(best) >= {"clf", "threshold", "params"}
+    assert ((best["clf"].predict_proba(X)[:, 1] >= best["threshold"]) == y).all()
