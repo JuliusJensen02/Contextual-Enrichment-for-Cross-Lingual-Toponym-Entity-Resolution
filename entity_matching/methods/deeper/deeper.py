@@ -1,5 +1,5 @@
 """
-DeepER (Ebraheem et al., 2018), averaging variant: mean-pooled LaBSE vector per attribute -> attribute-wise
+DeepER (Ebraheem et al., 2018), averaging variant: mean-pooled LaBSE vector per field -> field-wise
 similarity vector -> a small neural network. See README.md.
 """
 import math

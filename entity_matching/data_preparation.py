@@ -2,8 +2,9 @@
 
 Reads the labelled candidates of a split (datasets/04_train_validation_test/<test set>/<split>.tsv,
 one row per query-candidate with columns source_dataset, source_id, target_dataset, target_id, label),
-fills in the full records from datasets/02_minimized_datasets, and keeps only the requested attribute
-categories. Full records are cached per dataset, so changing the categories between runs is cheap.
+fills in the full records from datasets/02_minimized_datasets, keeps only the requested attribute
+categories, and aligns the differently named columns of a test set's datasets (ALIGNED_FIELDS). Full
+records are cached per dataset, so changing the categories between runs is cheap.
 """
 import re
 from dataclasses import replace

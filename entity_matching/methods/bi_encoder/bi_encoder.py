@@ -1,5 +1,5 @@
-"""Bi-encoder: every text attribute of a record is encoded separately with LaBSE, a query/candidate pair
-becomes a vector of attribute-wise similarities (plus distance and temporal overlap), and XGBoost
+"""Bi-encoder: every text field of a record is encoded separately with LaBSE, a query/candidate pair
+becomes a vector of field-wise similarities (plus distance, temporal overlap and population), and XGBoost
 classifies the pair. See README.md.
 """
 import math

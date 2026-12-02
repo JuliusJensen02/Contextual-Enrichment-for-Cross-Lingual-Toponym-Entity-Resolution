@@ -49,8 +49,8 @@ and the methods. `entity_matching/matching.py` has one predict function per meth
 
 | Method | Folder | |
 |---|---|---|
-| Bi-encoder | `entity_matching/methods/bi_encoder/` | LaBSE per attribute, attribute-wise similarities, XGBoost |
-| DeepER | `entity_matching/methods/deeper/` | mean-pooled LaBSE per attribute, attribute-wise similarities, small neural network |
+| Bi-encoder | `entity_matching/methods/bi_encoder/` | LaBSE per field, field-wise similarities, XGBoost |
+| DeepER | `entity_matching/methods/deeper/` | mean-pooled LaBSE per field, field-wise similarities, small neural network |
 | Ditto | `entity_matching/methods/ditto/` | serialized record pair, fine-tuned language model |
 | LLM | `entity_matching/methods/llm/` | the LLM selects the matching candidate among all candidates of a query |
 

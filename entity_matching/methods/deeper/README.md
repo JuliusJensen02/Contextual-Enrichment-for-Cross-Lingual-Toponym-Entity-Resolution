@@ -31,22 +31,22 @@ candidate record.
 - **LaBSE instead of GloVe**, so names and descriptions in different languages
   and scripts are compared in one embedding space. LaBSE is not fine-tuned (the
   paper's main experiments did not tune the embeddings either).
-- **Extra features** besides the cosine per attribute: the IPA similarity of the
+- **Extra features** besides the cosine per field: the IPA similarity of the
   titles, the minimum distance between the coordinates, temporal overlap/gap, and
   the difference in log population (population is a number, so it is not part of
   relational_geography's text). The paper treats every attribute as text; without
   these features the absolute geography and temporal categories would barely
   change the input. Features are standardised on the train split; a missing
-  feature (either record lacks the attribute) is set to 0 and flagged with its
+  feature (either record lacks the field) is set to 0 and flagged with its
   own input.
 - Not implemented: the paper's LSTM composition variant, and its LSH blocking
   (candidate generation is done separately, see `candidate_generation/`).
 
 ## Compared with the bi-encoder
 
-Both use one LaBSE similarity per attribute plus the same numeric features. The
+Both use one LaBSE similarity per field plus the same numeric features. The
 bi-encoder compares the best-matching pair of values and classifies with XGBoost;
-DeepER averages the values of an attribute and classifies with a neural network.
+DeepER averages the values of a field and classifies with a neural network.
 
 ## Running
 

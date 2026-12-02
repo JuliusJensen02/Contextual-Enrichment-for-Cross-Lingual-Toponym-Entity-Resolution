@@ -1,6 +1,6 @@
 # Bi-encoder
 
-A record pair is classified from attribute-wise similarities of separately encoded records.
+A record pair is classified from field-wise similarities of separately encoded records.
 
 1. Every text field of a record is encoded with multilingual LaBSE, one vector
    per value: title, name_variants, wiki_title, title_ipa, country, capital,
