@@ -6,6 +6,7 @@ fills in the full records from datasets/02_minimized_datasets, and keeps only th
 categories. Full records are cached per dataset, so changing the categories between runs is cheap.
 """
 import re
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
@@ -45,6 +46,16 @@ DATASET_CATEGORIES = {
 }
 CATEGORIES = list(_WIKI_CATEGORIES)
 
+# Within a test set the datasets share their columns, so the methods only compare a field with the same field. The
+# exception is the Pleiades-Trismegistos pair, which describes a place in differently named columns: for that pair
+# they are read as one description field (values separated by |).
+ALIGNED_FIELDS = {
+    TestSetName.PLEIADES_TRISMEGISTOS: {
+        DatasetName.PLEIADES:     {"description": ("description", "details")},
+        DatasetName.TRISMEGISTOS: {"description": ("text_snippets",)},
+    },
+}
+
 # Language tags such as "Κόλχοι@grc" (Pleiades) and "Innsbruck@de" (Kima), at the end of each name in a cell.
 _LANGUAGE_TAG = re.compile(r"@[A-Za-z-]+(?=\s*(?:[|;،]|$))")
 _NAME_FIELDS = ("title", "name_variants", "wiki_title")
@@ -58,7 +69,8 @@ class Pair(NamedTuple):
 
 
 def load_pairs(test_set: TestSetName, attribute_categories: list[str], split: str = "test") -> list[Pair]:
-    """The labelled Pairs of one split, with only the title and the given attribute categories filled in.
+    """The labelled Pairs of one split, with only the title and the given attribute categories filled in, and the
+    fields of the test set's datasets aligned (ALIGNED_FIELDS).
 
         pairs = load_pairs(TestSetName.MEHDIE, ["name_variants", "absolute_geography"], split="train")
     """
@@ -72,15 +84,16 @@ def load_pairs(test_set: TestSetName, attribute_categories: list[str], split: st
     rows = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False, encoding="utf-8-sig")
 
     # One Pair per (source dataset, source id, target dataset), in file order.
+    aligned = ALIGNED_FIELDS.get(test_set, {})
     pairs: dict[tuple[str, str, str], Pair] = {}
     columns = ["source_dataset", "source_id", "target_dataset", "target_id", "label"]
     for source_label, source_id, target_label, target_id, label in zip(*(rows[c] for c in columns)):
         key = (source_label, source_id, target_label)
         if key not in pairs:
             query = _load_records(_DATASETS_BY_LABEL[source_label])[source_id]
-            pairs[key] = Pair(_keep_categories(query, attribute_categories), [], [])
+            pairs[key] = Pair(_align(_keep_categories(query, attribute_categories), aligned), [], [])
         candidate = _load_records(_DATASETS_BY_LABEL[target_label])[target_id]
-        pairs[key].candidates.append(_keep_categories(candidate, attribute_categories))
+        pairs[key].candidates.append(_align(_keep_categories(candidate, attribute_categories), aligned))
         pairs[key].labels.append(label == "1")
     return list(pairs.values())
 
@@ -103,3 +116,12 @@ def _keep_categories(record: Record, categories: list[str]) -> Record:
     for category in categories:
         fields.update(DATASET_CATEGORIES[record.dataset].get(category, []))
     return Record.from_row(record.dataset, {field: getattr(record, field) for field in fields})
+
+
+def _align(record: Record, aligned: dict) -> Record:
+    """The record with the source fields of its dataset (in `aligned`) joined into the target field they align to."""
+    updates = {}
+    for target, sources in aligned.get(record.dataset, {}).items():
+        updates.update({source: "" for source in sources})
+        updates[target] = " | ".join(value for source in sources if (value := getattr(record, source).strip()))
+    return replace(record, **updates) if updates else record

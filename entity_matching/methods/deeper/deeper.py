@@ -30,25 +30,19 @@ def get_model():
     return _model
 
 
-# One text attribute per kind of information in the attribute categories of entity_matching/data_preparation.py
-# (title is always loaded). Fields of one attribute hold the same kind of value, stored in different fields by
-# different datasets, so they are pooled. relational_geography holds different kinds (a country is never compared
-# with a capital or a neighbour), so each of its fields is its own attribute, as is described_by (source titles, not
-# a description). title_ipa (name_variants) is compared
-# phonetically, and the absolute_geography and temporal categories and population numerically, in compare().
-TEXT_FIELDS = {
-    "title": ("title",),
-    "name_variants": ("name_variants", "wiki_title"),
-    "country": ("country",),            # relational_geography
-    "capital": ("capital",),            # relational_geography
-    "neighbours": ("neighbours",),      # relational_geography
-    "classification": ("types", "instance_of_label"),
-    "description": ("description", "details", "text_snippets"),
-    "described_by": ("described_by",),  # description
-}
-TEXT_ATTRIBUTES = tuple(TEXT_FIELDS)
+# The Record fields compared as text, each only with the same field: within a test set the datasets share their columns
+# (entity_matching/data_preparation.py aligns the one pair that does not). The attribute categories only decide which
+# fields a run fills in. title_ipa is compared phonetically, and coordinates, dates and population numerically, in
+# compare().
+TEXT_FIELDS = (
+    "title",
+    "name_variants", "wiki_title",                  # name_variants
+    "country", "capital", "neighbours",             # relational_geography
+    "types", "instance_of_label",                   # classification
+    "description", "described_by",                  # description
+)
 FEATURE_NAMES = (
-    *(f"{attribute}_similarity" for attribute in TEXT_ATTRIBUTES),
+    *(f"{field}_similarity" for field in TEXT_FIELDS),
     "phonetic_similarity",
     "geo_distance_km",
     "temporal_overlap",
@@ -66,10 +60,10 @@ def _values(record, *names, separator=_SEPARATOR) -> list[str]:
     return [part for part in parts if part]
 
 
-def _attribute_values(record, attribute) -> list[str]:
-    """The distinct values of all the attribute's fields, so a value repeated in several fields counts once."""
-    separator = _DESCRIPTION_SEPARATOR if attribute == "description" else _SEPARATOR
-    return list(dict.fromkeys(_values(record, *TEXT_FIELDS[attribute], separator=separator)))
+def _text_values(record, field) -> list[str]:
+    """The distinct values of a text field."""
+    separator = _DESCRIPTION_SEPARATOR if field == "description" else _SEPARATOR
+    return list(dict.fromkeys(_values(record, field, separator=separator)))
 
 
 def _coordinates(record) -> list[tuple[float, float]]:
@@ -104,9 +98,9 @@ def _population(record):
 
 
 def encode_records(records) -> list[dict]:
-    """Encode records with one batched LaBSE call: per text attribute the mean vector of its values. Missing
-    attributes are left out."""
-    texts = [{attr: _attribute_values(record, attr) for attr in TEXT_FIELDS} for record in records]
+    """Encode records with one batched LaBSE call: per text field the mean vector of its values. Missing fields are
+    left out."""
+    texts = [{field: _text_values(record, field) for field in TEXT_FIELDS} for record in records]
     unique = sorted({value for record in texts for values in record.values() for value in values})
     vectors = dict(zip(unique, get_model().encode(unique, normalize_embeddings=True, batch_size=256))) if unique else {}
 
@@ -137,7 +131,7 @@ def haversine_km(a, b):
 
 def compare(a, b) -> list[float]:
     """Feature vector for two encoded records, in FEATURE_NAMES order. NaN when missing on either side."""
-    features = [float(a[attr] @ b[attr]) if attr in a and attr in b else np.nan for attr in TEXT_ATTRIBUTES]
+    features = [float(a[field] @ b[field]) if field in a and field in b else np.nan for field in TEXT_FIELDS]
     features.append(max(
         (SequenceMatcher(None, x.casefold(), y.casefold()).ratio() for x in a.get("phonetic", []) for y in b.get("phonetic", [])),
         default=np.nan,

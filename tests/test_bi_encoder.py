@@ -28,8 +28,8 @@ def test_features_are_read_from_the_record_fields():
     X, y = bi_encoder.pair_features([Pair(query, [candidate], [True])])
 
     features = dict(zip(bi_encoder.FEATURE_NAMES, X[0]))
-    assert features["name_cos"] == pytest.approx(1.0)
-    assert np.isnan(features["classification_cos"])            # the query has no type
+    assert features["title_cos"] == pytest.approx(1.0)
+    assert np.isnan(features["types_cos"]) and np.isnan(features["instance_of_label_cos"])  # never the same field
     assert features["geo_km"] == pytest.approx(0.0)
     assert (features["temporal_overlap"], features["temporal_gap_years"]) == (1.0, 0.0)
     assert y.tolist() == [1]
@@ -44,7 +44,7 @@ def test_several_points_use_the_closest_pair():
     assert X[0][bi_encoder.FEATURE_NAMES.index("geo_km")] == pytest.approx(0.0)
 
 
-def test_text_features_compare_the_best_matching_values_of_all_category_fields():
+def test_text_features_only_compare_the_same_field():
     # FakeEncoder: texts starting with "B" point one way, all others the other way
     query = record(DatasetName.WIKIDATA_ZH, "1", "Babylon", name_variants="Xx; Yy", country="Babylonia",
                    capital="Cairo", population="1000", description="Ancient city; capital of Babylonia")
@@ -53,11 +53,10 @@ def test_text_features_compare_the_best_matching_values_of_all_category_fields()
 
     features = dict(zip(bi_encoder.FEATURE_NAMES, bi_encoder.pair_features([Pair(query, [candidate], [True])])[0][0]))
 
-    assert features["name_variants_cos"] == pytest.approx(0.0)           # wiki_title is used (else NaN), no value matches
-    # relational fields are only compared with the same field: capital "Cairo" would match neighbour "Kish" (cosine 1)
+    assert np.isnan(features["name_variants_cos"]) and np.isnan(features["wiki_title_cos"])
     assert features["country_cos"] == pytest.approx(0.0)
+    # capital "Cairo" would match neighbour "Kish" (cosine 1), and "Bible" the description, if fields were mixed
     assert np.isnan(features["capital_cos"]) and np.isnan(features["neighbours_cos"])
-    # the source title "Bible" is not compared with the query's description
     assert np.isnan(features["description_cos"]) and np.isnan(features["described_by_cos"])
     assert features["population_log_diff"] == pytest.approx(np.log(10))
     assert bi_encoder._values(query, "name_variants") == ["Xx", "Yy"]

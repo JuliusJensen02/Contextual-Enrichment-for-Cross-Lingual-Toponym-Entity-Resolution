@@ -4,18 +4,17 @@ DeepER (Ebraheem et al., "Distributed Representations of Tuples for Entity
 Resolution", PVLDB 2018), averaging variant, for one query record and one
 candidate record.
 
-1. Every text attribute is encoded with multilingual LaBSE: the title plus the
-   text of the attribute categories in `entity_matching/data_preparation.py`
-   (name_variants, relational_geography, classification, description). An
-   attribute with several values (e.g. several name variants) gets the mean of
-   their distinct values' vectors, pooled over the attribute's fields, which hold
-   the same kind of value in different datasets. `relational_geography` is the
-   exception: country, capital and neighbours are different kinds of information,
-   so each is its own attribute and is only compared with the same field. The
-   same goes for Wikidata's `described_by` (source titles, not a description).
-   Descriptions are only split into values on `|`, since they are prose.
+1. Every text field is encoded with multilingual LaBSE: title, name_variants,
+   wiki_title, country, capital, neighbours, types, instance_of_label,
+   description and described_by. A field with several values (e.g. several name
+   variants) gets the mean of its distinct values' vectors. Each field is only
+   compared with the same field: within a test set the datasets share their
+   columns (`ALIGNED_FIELDS` in `entity_matching/data_preparation.py` maps the
+   description columns of Pleiades and Trismegistos onto `description`). The
+   attribute categories only decide which fields a run fills in. Descriptions
+   are only split into values on `|`, since they are prose.
 2. Each query/candidate pair becomes a **similarity vector**: the cosine
-   similarity per text attribute.
+   similarity per text field.
 3. A **small neural network** classifies the similarity vector: one hidden
    "similarity layer" of 50 units (ReLU), then the match output. As in the
    paper's experiments it is trained with Adam (learning rate 0.01, weight decay

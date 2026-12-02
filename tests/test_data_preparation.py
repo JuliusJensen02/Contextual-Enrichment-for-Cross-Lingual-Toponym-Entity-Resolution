@@ -1,6 +1,6 @@
 import pytest
 
-from data_loader import TestSetName
+from data_loader import DatasetName, TestSetName
 from entity_matching.data_preparation import CATEGORIES, DATASET_CATEGORIES, load_pairs
 
 
@@ -24,6 +24,15 @@ def test_only_the_title_and_the_requested_categories_are_kept(pairs):
 
 def test_every_dataset_defines_only_known_categories():
     assert all(set(categories) <= set(CATEGORIES) for categories in DATASET_CATEGORIES.values())
+
+
+def test_pleiades_and_trismegistos_descriptions_are_aligned_onto_description():
+    pairs = load_pairs(TestSetName.PLEIADES_TRISMEGISTOS, ["description"], split="validation")
+    records = [pair.query for pair in pairs] + [candidate for pair in pairs for candidate in pair.candidates]
+
+    assert not any(record.details or record.text_snippets for record in records)
+    assert {record.dataset for record in records if record.description} == {DatasetName.PLEIADES,
+                                                                            DatasetName.TRISMEGISTOS}
 
 
 def test_an_unknown_category_or_split_is_rejected():
