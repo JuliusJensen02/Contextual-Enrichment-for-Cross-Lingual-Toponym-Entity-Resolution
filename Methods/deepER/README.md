@@ -8,8 +8,12 @@ candidate record.
    attribute per attribute category in `experiments/data_preparation.py`
    (name_variants, relation, classification, description). An attribute with
    several values (e.g. several name variants) gets the mean of their vectors.
+   Descriptions are only split into values on `|`, since they are prose. The
+   fields of `relation` (country, capital, …) are kept apart: each gets its own
+   mean vector and is only compared with the same field.
 2. Each query/candidate pair becomes a **similarity vector**: the cosine
-   similarity per text attribute.
+   similarity per text attribute (for `relation` the mean cosine over the fields
+   both records have).
 3. A **small neural network** classifies the similarity vector: one hidden
    "similarity layer" of 50 units (ReLU), then the match output. As in the
    paper's experiments it is trained with Adam (learning rate 0.01, weight decay

@@ -41,6 +41,9 @@ TEXT_FIELDS = {
     "description": ("details", "described_by", "description", "text_snippets"),
 }
 TEXT_ATTRIBUTES = tuple(TEXT_FIELDS)
+# Attributes whose fields are kept apart: each field gets its own mean vector and only the same field is compared
+# (a capital with a capital, never with a neighbour). The feature is the mean cosine over the fields both have.
+SAME_FIELD_ONLY = {"relation"}
 FEATURE_NAMES = (
     *(f"{attribute}_similarity" for attribute in TEXT_ATTRIBUTES),
     "phonetic_similarity",
@@ -50,11 +53,23 @@ FEATURE_NAMES = (
 )
 
 _SEPARATOR = re.compile(r"\s*[|;،]\s*")
+# Descriptions are prose that may contain ';', so they are only split on | (which separates Trismegistos snippets).
+_DESCRIPTION_SEPARATOR = re.compile(r"\s*\|\s*")
 
 
-def _values(record, *names) -> list[str]:
-    parts = (part.strip() for name in names for part in _SEPARATOR.split(str(getattr(record, name, "") or "")))
+def _values(record, *names, separator=_SEPARATOR) -> list[str]:
+    parts = (part.strip() for name in names for part in separator.split(str(getattr(record, name, "") or "")))
     return [part for part in parts if part]
+
+
+def _attribute_values(record, attribute) -> dict[str, list[str]]:
+    """{field: its values} for an attribute in SAME_FIELD_ONLY, else {attribute: the values of all its fields}."""
+    separator = _DESCRIPTION_SEPARATOR if attribute == "description" else _SEPARATOR
+    fields = TEXT_FIELDS[attribute]
+    if attribute in SAME_FIELD_ONLY:
+        return {field: values for field in fields if (values := _values(record, field, separator=separator))}
+    values = _values(record, *fields, separator=separator)
+    return {attribute: values} if values else {}
 
 
 def _coordinates(record) -> list[tuple[float, float]]:
@@ -81,18 +96,19 @@ def _temporal_range(record):
 
 
 def encode_records(records) -> list[dict]:
-    """Encode records with one batched LaBSE call. Missing attributes are left out."""
-    texts = [{attr: _values(record, *fields) for attr, fields in TEXT_FIELDS.items()} for record in records]
-    unique = sorted({value for record in texts for values in record.values() for value in values})
+    """Encode records with one batched LaBSE call: per text attribute {field or attribute: mean vector of its
+    values} (see _attribute_values). Missing attributes are left out."""
+    texts = [{attr: _attribute_values(record, attr) for attr in TEXT_FIELDS} for record in records]
+    unique = sorted({value for record in texts for groups in record.values() for values in groups.values()
+                     for value in values})
     vectors = dict(zip(unique, get_model().encode(unique, normalize_embeddings=True, batch_size=256))) if unique else {}
 
     encoded = []
     for record, record_texts in zip(records, texts):
         enc = {}
-        for attr, values in record_texts.items():
-            if values:
-                mean = np.mean([vectors[value] for value in values], axis=0)
-                enc[attr] = mean / (np.linalg.norm(mean) or 1.0)
+        for attr, groups in record_texts.items():
+            if groups:
+                enc[attr] = {group: _mean_vector([vectors[value] for value in values]) for group, values in groups.items()}
         if ipa := _values(record, "title_ipa"):
             enc["phonetic"] = ipa
         if points := _coordinates(record):
@@ -103,6 +119,17 @@ def encode_records(records) -> list[dict]:
     return encoded
 
 
+def _mean_vector(vectors) -> np.ndarray:
+    mean = np.mean(vectors, axis=0)
+    return mean / (np.linalg.norm(mean) or 1.0)
+
+
+def _similarity(a: dict, b: dict) -> float:
+    """Mean cosine over the groups (fields, or the whole attribute) both records have; NaN when they share none."""
+    shared = a.keys() & b.keys()
+    return float(np.mean([a[group] @ b[group] for group in shared])) if shared else np.nan
+
+
 def haversine_km(a, b):
     lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
@@ -111,7 +138,7 @@ def haversine_km(a, b):
 
 def compare(a, b) -> list[float]:
     """Feature vector for two encoded records, in FEATURE_NAMES order. NaN when missing on either side."""
-    features = [float(a[attr] @ b[attr]) if attr in a and attr in b else np.nan for attr in TEXT_ATTRIBUTES]
+    features = [_similarity(a[attr], b[attr]) if attr in a and attr in b else np.nan for attr in TEXT_ATTRIBUTES]
     features.append(max(
         (SequenceMatcher(None, x.casefold(), y.casefold()).ratio() for x in a.get("phonetic", []) for y in b.get("phonetic", [])),
         default=np.nan,
