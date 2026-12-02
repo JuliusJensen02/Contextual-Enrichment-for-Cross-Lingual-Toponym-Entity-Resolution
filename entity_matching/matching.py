@@ -24,9 +24,9 @@ def predict_deeper(pairs, test_set, combination, seed) -> set[tuple[str, str]]:
 def predict_ditto(pairs, test_set, combination, seed) -> set[tuple[str, str]]:
     from entity_matching.methods.ditto.ditto import load_model, match_probabilities
 
-    model = load_model(model_dir("ditto", test_set, combination, seed) / "model.pt", lm=DITTO_LM)
-    # TODO: use a threshold tuned on the validation split instead of 0.5
-    return _matches(pairs, match_probabilities(model, pairs, lm=DITTO_LM, max_len=DITTO_MAX_LEN), 0.5)
+    folder = model_dir("ditto", test_set, combination, seed)
+    model = load_model(folder / "model.pt", lm=DITTO_LM)
+    return _matches(pairs, match_probabilities(model, pairs, lm=DITTO_LM, max_len=DITTO_MAX_LEN), _threshold(folder))
 
 
 def predict_llm(pairs, test_set, combination, seed) -> set[tuple[str, str]]:

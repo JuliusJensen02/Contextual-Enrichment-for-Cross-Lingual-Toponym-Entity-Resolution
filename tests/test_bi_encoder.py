@@ -35,13 +35,28 @@ def test_features_are_read_from_the_record_fields():
     assert y.tolist() == [1]
 
 
-def test_several_points_count_as_no_coordinates():
-    query = record(DatasetName.KIMA, "1", "Babylon", lat="30|31", lon="31|32")
+def test_several_points_use_the_closest_pair():
+    query = record(DatasetName.KIMA, "1", "Babylon", lat="10 | 30", lon="10 | 31")
     candidate = record(DatasetName.YAQUT, "1", "Bābil", lat="30", lon="31")
 
     X, _ = bi_encoder.pair_features([Pair(query, [candidate], [True])])
 
-    assert np.isnan(X[0][bi_encoder.FEATURE_NAMES.index("geo_km")])
+    assert X[0][bi_encoder.FEATURE_NAMES.index("geo_km")] == pytest.approx(0.0)
+
+
+def test_text_features_compare_the_best_matching_values_of_all_category_fields():
+    # FakeEncoder: texts starting with "B" point one way, all others the other way
+    query = record(DatasetName.WIKIDATA_ZH, "1", "Babylon", name_variants="Xx; Yy", capital="Cairo",
+                   description="Ancient city; capital of Babylonia")
+    candidate = record(DatasetName.WIKIDATA_RU, "1", "Bābil", wiki_title="Babil", neighbours="Kish",
+                       described_by="Bible")
+
+    features = dict(zip(bi_encoder.FEATURE_NAMES, bi_encoder.pair_features([Pair(query, [candidate], [True])])[0][0]))
+
+    assert features["name_variants_cos"] == pytest.approx(0.0)           # wiki_title is used (else NaN), no value matches
+    assert features["relational_geography_cos"] == pytest.approx(1.0)   # capital vs neighbours
+    assert bi_encoder._values(query, "name_variants") == ["Xx", "Yy"]
+    assert bi_encoder._values(query, "description") == ["Ancient city; capital of Babylonia"]  # prose is not split
 
 
 def test_tune_returns_a_model_with_its_validation_threshold():

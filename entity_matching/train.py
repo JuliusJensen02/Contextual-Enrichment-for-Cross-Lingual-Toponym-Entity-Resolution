@@ -7,6 +7,8 @@ Models are written to entity_matching/models/<method>/<run name>/. Existing mode
 import json
 import sys
 
+import numpy as np
+
 from entity_matching.config import (
     BETA, BI_ENCODER_TRIALS, COMBINATIONS, DITTO_BATCH_SIZE, DITTO_EPOCHS, DITTO_LM, DITTO_MAX_LEN, SEEDS,
     TEST_SETS, TRAINED_METHODS, model_dir, run_name,
@@ -48,16 +50,29 @@ def train_deeper(test_set, combination, seed):
 
 
 def train_ditto(test_set, combination, seed):
+    """Fine-tuned on the train split; the decision threshold is chosen on the validation split (F-beta)."""
     out = model_dir("ditto", test_set, combination, seed)
-    if (out / "model.pt").exists():
+    if (out / "threshold.json").exists():
         return
     import torch
     if not torch.cuda.is_available():
         raise RuntimeError("Ditto training needs a CUDA build of torch; on CPU it takes weeks")
-    from entity_matching.methods.ditto.ditto import train_model
+    from entity_matching.methods.ditto.ditto import load_model, match_probabilities, train_model
+    from entity_matching.metrics import tune_threshold
 
-    train_model(*(load_pairs(test_set, combination, split=split) for split in ("train", "validation", "test")),
-                out, lm=DITTO_LM, max_len=DITTO_MAX_LEN, batch_size=DITTO_BATCH_SIZE, epochs=DITTO_EPOCHS, seed=seed)
+    train_pairs, validation_pairs, test_pairs = (load_pairs(test_set, combination, split=split)
+                                                 for split in ("train", "validation", "test"))
+    if not (out / "model.pt").exists():
+        train_model(train_pairs, validation_pairs, test_pairs, out, lm=DITTO_LM, max_len=DITTO_MAX_LEN,
+                    batch_size=DITTO_BATCH_SIZE, epochs=DITTO_EPOCHS, seed=seed)
+    if not (out / "model.pt").exists():
+        raise RuntimeError("Ditto saved no model: its validation F1 stayed 0 in every epoch")
+
+    model = load_model(out / "model.pt", lm=DITTO_LM)
+    probabilities = match_probabilities(model, validation_pairs, lm=DITTO_LM, max_len=DITTO_MAX_LEN)
+    y_val = [int(label) for pair in validation_pairs for label in pair.labels]
+    threshold, _ = tune_threshold(np.array(y_val), np.array(probabilities), BETA)
+    (out / "threshold.json").write_text(json.dumps({"threshold": threshold}, indent=2))
 
 
 TRAINERS = {"bi_encoder": train_bi_encoder, "deeper": train_deeper, "ditto": train_ditto}

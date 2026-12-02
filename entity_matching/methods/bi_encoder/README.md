@@ -2,15 +2,19 @@
 
 A record pair is classified from attribute-wise similarities of separately encoded records.
 
-1. Every text attribute of a record is encoded on its own with multilingual LaBSE:
-   `name` (title), `name_variants`, `ipa` (title_ipa), `relational_geography`
-   (country), `classification` (types / instance_of_label) and `description`
-   (description / details / text_snippets). Attributes left out by the attribute
-   categories of a run are empty, and so missing.
-2. Each query/candidate pair becomes a feature vector: the cosine similarity per
-   text attribute, the distance between the coordinates in km, and temporal
-   overlap/gap. A feature is missing (NaN) when either record lacks the attribute;
-   XGBoost handles missing values itself.
+1. Every text attribute of a record is encoded with multilingual LaBSE, one vector
+   per value: `name` (title), `name_variants` (name_variants, wiki_title), `ipa`
+   (title_ipa), `relational_geography` (country, capital, neighbours, population),
+   `classification` (types, instance_of_label) and `description` (description,
+   details, text_snippets, described_by). Multi-value cells are split into their
+   values (on `|`, `;` and `،`; descriptions only on `|`, as they are prose).
+   Attributes left out by the attribute categories of a run are empty, and so
+   missing.
+2. Each query/candidate pair becomes a feature vector: per text attribute the
+   cosine similarity of the best-matching pair of values, the distance in km
+   between the closest pair of points, and temporal overlap/gap. A feature is
+   missing (NaN) when either record lacks the attribute; XGBoost handles missing
+   values itself.
 3. XGBoost is trained on the labelled train split, with the matches weighted up
    to balance the classes.
 4. **The XGBoost settings and the decision threshold are tuned on the validation

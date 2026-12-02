@@ -16,13 +16,15 @@ class-weighted loss.
 - The model is fine-tuned on the train split (`DITTO_*` in
   `entity_matching/config.py`, default multilingual DistilBERT); the epoch with the
   best validation F1 is saved.
-- On the test split a pair is a match when its probability is at least 0.5
-  (not yet tuned on the validation split).
+- **The decision threshold is tuned on the validation split**: the saved model
+  scores the validation pairs, and the threshold with the best F-beta (`BETA` in
+  `entity_matching/config.py`) is saved next to it (`threshold.json`) and used on
+  the test split.
 
 Training needs a GPU (`torch.cuda.is_available()`, which also covers ROCm builds
 of PyTorch for AMD GPUs).
 
 ## Running
 
-    python -m entity_matching.train   # writes entity_matching/models/ditto/<run>/model.pt
+    python -m entity_matching.train   # writes entity_matching/models/ditto/<run>/model.pt + threshold.json
     python -m entity_matching.run     # adds the test split results to entity_matching/results/results.csv

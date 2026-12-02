@@ -4,6 +4,7 @@ classifies the pair. See README.md.
 """
 import math
 import random
+import re
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
@@ -15,16 +16,21 @@ from entity_matching.metrics import tune_threshold
 MODEL_NAME = "sentence-transformers/LaBSE"
 _model = None
 
-# Text attribute -> the Record fields it is read from (the first non-empty one is used).
+# Text attribute -> the Record fields it is read from: every field of the matching attribute category.
 TEXT_FIELDS = {
     "name": ("title",),
-    "name_variants": ("name_variants",),
+    "name_variants": ("name_variants", "wiki_title"),
     "ipa": ("title_ipa",),
-    "relational_geography": ("country",),
+    "relational_geography": ("country", "capital", "neighbours", "population"),
     "classification": ("types", "instance_of_label"),
-    "description": ("description", "details", "text_snippets"),
+    "description": ("description", "details", "text_snippets", "described_by"),
 }
 FEATURE_NAMES = [f"{attribute}_cos" for attribute in TEXT_FIELDS] + ["geo_km", "temporal_overlap", "temporal_gap_years"]
+
+# A cell can hold several values. Names, places and types are separated by | ; or ،, but descriptions are prose
+# that may contain ';', so they are only split on | (which separates the Trismegistos text snippets).
+_SEPARATOR = re.compile(r"\s*[|;،]\s*")
+_DESCRIPTION_SEPARATOR = re.compile(r"\s*\|\s*")
 
 DEFAULT_PARAMS = {"n_estimators": 300, "max_depth": 4, "learning_rate": 0.05}
 SEARCH_SPACE = {
@@ -49,16 +55,18 @@ def get_model():
 # ------------------------------------------------------------------ features
 
 def encode_records(records) -> list[dict]:
-    """{attribute: encoding} per record, with one batched LaBSE call. Missing attributes are left out."""
-    texts = [{attribute: _first(record, fields) for attribute, fields in TEXT_FIELDS.items()} for record in records]
-    unique = sorted({text for record_texts in texts for text in record_texts.values() if text})
+    """Per record: {attribute: matrix with one LaBSE vector per value}, its coordinates and its time range,
+    with one batched LaBSE call. Missing attributes are left out."""
+    values = [{attribute: _values(record, attribute) for attribute in TEXT_FIELDS} for record in records]
+    unique = sorted({value for record_values in values for texts in record_values.values() for value in texts})
     vectors = dict(zip(unique, get_model().encode(unique, normalize_embeddings=True, batch_size=256))) if unique else {}
 
     encoded = []
-    for record, record_texts in zip(records, texts):
-        enc = {attribute: vectors[text] for attribute, text in record_texts.items() if text}
-        if (coordinates := _coordinates(record)) is not None:
-            enc["coordinates"] = coordinates
+    for record, record_values in zip(records, values):
+        enc = {attribute: np.stack([vectors[value] for value in texts])
+               for attribute, texts in record_values.items() if texts}
+        if record.coordinates:
+            enc["coordinates"] = record.coordinates
         if (temporal := _temporal_range(record)) is not None:
             enc["temporal"] = temporal
         encoded.append(enc)
@@ -66,11 +74,13 @@ def encode_records(records) -> list[dict]:
 
 
 def compare(a: dict, b: dict) -> list[float]:
-    """Feature vector of two encoded records, in FEATURE_NAMES order. NaN when either record lacks the attribute."""
-    features = [float(a[attribute] @ b[attribute]) if attribute in a and attribute in b else np.nan
+    """Feature vector of two encoded records, in FEATURE_NAMES order: per text attribute the cosine of the best
+    matching pair of values, the distance between the closest pair of points, and the temporal overlap and gap.
+    NaN when either record lacks the attribute."""
+    features = [float((a[attribute] @ b[attribute].T).max()) if attribute in a and attribute in b else np.nan
                 for attribute in TEXT_FIELDS]
     if "coordinates" in a and "coordinates" in b:
-        features.append(haversine_km(a["coordinates"], b["coordinates"]))
+        features.append(min(haversine_km(p, q) for p in a["coordinates"] for q in b["coordinates"]))
     else:
         features.append(np.nan)
     if "temporal" in a and "temporal" in b:
@@ -107,15 +117,11 @@ def haversine_km(p, q) -> float:
     return 2 * 6371.0088 * math.asin(min(1.0, math.sqrt(a)))
 
 
-def _first(record, fields) -> str:
-    return next((value for field in fields if (value := getattr(record, field).strip())), "")
-
-
-def _coordinates(record):
-    try:
-        return float(record.lat), float(record.lon)
-    except ValueError:  # empty, or several points
-        return None
+def _values(record, attribute) -> list[str]:
+    """The distinct values of the attribute's fields, each multi-value cell split into its values."""
+    separator = _DESCRIPTION_SEPARATOR if attribute == "description" else _SEPARATOR
+    values = (value for field in TEXT_FIELDS[attribute] for value in separator.split(getattr(record, field).strip()))
+    return list(dict.fromkeys(value for value in values if value))
 
 
 def _temporal_range(record):
