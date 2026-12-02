@@ -1,0 +1,5 @@
+testset,method,k,truth,found,PC,candidates,possible,RR,seconds
+zh-ru,LM_kNN_search,1,3263,1927,0.5906,19432,93560850,0.999792,1021.3
+zh-ru,LM_kNN_search,3,3263,2320,0.711,56463,93560850,0.999397,1021.3
+zh-ru,LM_kNN_search,5,3263,2509,0.7689,93253,93560850,0.999003,1021.3
+zh-ru,LM_kNN_search,10,3263,2730,0.8367,181423,93560850,0.998061,1021.3

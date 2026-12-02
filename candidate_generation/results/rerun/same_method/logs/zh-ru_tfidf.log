@@ -1,0 +1,5 @@
+Wikidata_zh-Wikidata_ru done after 47 s
+TFIDF_kNN      k=1   PC 0.440  RR 0.99979  |C| 19,888
+TFIDF_kNN      k=3   PC 0.552  RR 0.99949  |C| 47,907
+TFIDF_kNN      k=5   PC 0.599  RR 0.99919  |C| 75,876
+TFIDF_kNN      k=10  PC 0.676  RR 0.99848  |C| 142,394

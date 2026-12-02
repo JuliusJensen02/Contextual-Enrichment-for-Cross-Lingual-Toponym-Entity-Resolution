@@ -1,0 +1,5 @@
+Pleiades-Trismegistos done after 3 s
+MinHash_LSH    k=1   PC 0.831  RR 0.99801  |C| 4,169
+MinHash_LSH    k=3   PC 0.877  RR 0.99484  |C| 10,802
+MinHash_LSH    k=5   PC 0.892  RR 0.99172  |C| 17,351
+MinHash_LSH    k=10  PC 0.908  RR 0.98413  |C| 33,230

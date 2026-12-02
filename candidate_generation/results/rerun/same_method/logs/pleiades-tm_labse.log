@@ -1,0 +1,7 @@
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 9754.42it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Pleiades-Trismegistos done after 303 s
+LM_kNN_search  k=1   PC 0.708  RR 0.99802  |C| 4,149
+LM_kNN_search  k=3   PC 0.739  RR 0.99439  |C| 11,759
+LM_kNN_search  k=5   PC 0.785  RR 0.99084  |C| 19,194
+LM_kNN_search  k=10  PC 0.831  RR 0.98206  |C| 37,566

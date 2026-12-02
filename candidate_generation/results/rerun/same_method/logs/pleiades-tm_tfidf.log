@@ -1,0 +1,5 @@
+Pleiades-Trismegistos done after 2 s
+TFIDF_kNN      k=1   PC 0.831  RR 0.99801  |C| 4,157
+TFIDF_kNN      k=3   PC 0.846  RR 0.99494  |C| 10,603
+TFIDF_kNN      k=5   PC 0.862  RR 0.99198  |C| 16,803
+TFIDF_kNN      k=10  PC 0.877  RR 0.98468  |C| 32,083

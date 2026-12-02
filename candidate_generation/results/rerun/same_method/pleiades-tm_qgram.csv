@@ -1,0 +1,5 @@
+testset,method,k,truth,found,PC,candidates,possible,RR,seconds
+pleiades-tm,Q_grams,1,65,46,0.7077,4162,2094525,0.998013,2.7
+pleiades-tm,Q_grams,3,65,49,0.7538,11216,2094525,0.994645,2.7
+pleiades-tm,Q_grams,5,65,54,0.8308,18046,2094525,0.991384,2.7
+pleiades-tm,Q_grams,10,65,59,0.9077,34518,2094525,0.98352,2.7

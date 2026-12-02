@@ -1,0 +1,5 @@
+Kima-Yaqut done after 114 s
+MinHash_LSH    k=1   PC 0.632  RR 0.99988  |C| 28,339
+MinHash_LSH    k=3   PC 0.789  RR 0.99965  |C| 79,048
+MinHash_LSH    k=5   PC 0.832  RR 0.99944  |C| 127,894
+MinHash_LSH    k=10  PC 0.832  RR 0.99892  |C| 246,183

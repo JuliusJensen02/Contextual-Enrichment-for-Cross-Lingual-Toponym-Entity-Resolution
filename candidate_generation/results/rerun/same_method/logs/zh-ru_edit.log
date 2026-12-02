@@ -1,0 +1,5 @@
+Wikidata_zh-Wikidata_ru done after 50 s
+PassJoin       k=1   PC 0.453  RR 0.99979  |C| 19,801
+PassJoin       k=3   PC 0.554  RR 0.99945  |C| 51,635
+PassJoin       k=5   PC 0.602  RR 0.99911  |C| 83,443
+PassJoin       k=10  PC 0.683  RR 0.99829  |C| 159,677

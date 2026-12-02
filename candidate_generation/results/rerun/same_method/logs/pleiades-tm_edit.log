@@ -1,0 +1,5 @@
+Pleiades-Trismegistos done after 4 s
+PassJoin       k=1   PC 0.692  RR 0.99800  |C| 4,197
+PassJoin       k=3   PC 0.800  RR 0.99456  |C| 11,395
+PassJoin       k=5   PC 0.815  RR 0.99122  |C| 18,391
+PassJoin       k=10  PC 0.846  RR 0.98310  |C| 35,405

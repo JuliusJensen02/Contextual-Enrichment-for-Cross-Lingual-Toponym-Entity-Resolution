@@ -1,0 +1,5 @@
+Kima-Yaqut done after 116 s
+TFIDF_kNN      k=1   PC 0.600  RR 0.99988  |C| 28,285
+TFIDF_kNN      k=3   PC 0.705  RR 0.99966  |C| 78,081
+TFIDF_kNN      k=5   PC 0.758  RR 0.99945  |C| 125,591
+TFIDF_kNN      k=10  PC 0.800  RR 0.99895  |C| 240,073

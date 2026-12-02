@@ -35,8 +35,20 @@
   th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
   tr:last-child td { border-bottom: 0; }
   td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-  @media (max-width: 760px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+  .flow { display: grid; grid-template-columns: 1fr 44px 1.15fr 44px 1fr 44px auto; align-items: center; margin-bottom: 12px; }
+  .flow .link { align-self: stretch; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .flow .link svg { width: 100%; height: 100%; overflow: visible; }
+  .flow .link .down { display: none; font-size: 1.3rem; line-height: 1; }
+  .par { position: relative; display: grid; gap: 10px; border: 1px dashed var(--muted); border-radius: 12px; padding: 26px 10px 26px; }
+  .par .par-label { position: absolute; top: 5px; left: 12px; font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .flow .out { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; background: var(--bg); color: var(--muted); }
+  .flow .out b { display: block; color: var(--ink); }
+  @media (max-width: 760px) {
+    .flow { grid-template-columns: 1fr; gap: 0; }
+    .flow .link { height: 30px; }
+    .flow .link svg { display: none; }
+    .flow .link .down { display: block; }
+  }
   .step { text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 12px 14px; cursor: pointer; font: inherit; }
   .step .n { display: block; font-size: 0.75rem; color: var(--muted); letter-spacing: 0.07em; text-transform: uppercase; }
   .step .t { display: block; font-weight: 600; }
@@ -68,8 +80,8 @@
   <div class="panel">
     <div class="tablewrap"><table>
       <tr><th>Column</th><th>What it is</th><th>Used in</th></tr>
-      <tr><td><code>title</code></td><td>The main name of the place, as written in its own script.</td><td>Step 3</td></tr>
-      <tr><td><code>title_ipa</code></td><td>The title in the International Phonetic Alphabet, so that names in different scripts can be compared letter by letter.</td><td>Step 2</td></tr>
+      <tr><td><code>title</code></td><td>The main name of the place, as written in its own script. The pipeline compares it in Latin letters.</td><td>Step 2b</td></tr>
+      <tr><td><code>title_ipa</code></td><td>The title in the International Phonetic Alphabet, so that names in different scripts can be compared letter by letter.</td><td>Step 2a</td></tr>
       <tr><td><code>lat</code>, <code>lon</code></td><td>The coordinates of the place. A record can lack them.</td><td>Step 1</td></tr>
       <tr><td><code>id</code></td><td>Identifies the record in the candidate pairs.</td><td>Output</td></tr>
     </table></div>
@@ -77,7 +89,8 @@
   </div>
 
   <h2>Steps</h2>
-  <div class="steps" id="steps"></div>
+  <p>Steps 2a and 2b run side by side on the same pairs, with the same method. Click a step to see what it does and how it was chosen.</p>
+  <div class="flow" id="steps"></div>
   <div class="panel" id="step" aria-live="polite"></div>
 </div>
 
@@ -91,71 +104,94 @@ const SETS = [
     datasets: [["Wikidata_zh", "Chinese", "14,562"], ["Wikidata_ru", "Russian", "6,425"]] }
 ];
 const STEPS = [
-  { title: "Geo filter", uses: "lat, lon",
-    fit: { kind: "Fitted by gradient descent",
-      how: "The distance threshold was fitted on each test set with gradient descent (Adam, 800 steps, started from 1, 10, 100 and 1000 km). A hard cut-off has no gradient, so during fitting it is a soft cut-off that is sharpened step by step. The goal it maximises: keep as many ground truth links as possible while removing as many pairs as possible (harmonic mean of the two).",
-      head: ["Test set", "Fitted threshold", "Farthest ground truth link"],
-      rows: [["MEHDIE", "46.0 km", "42.1 km"], ["Pleiades-TM", "86.7 km", "78.1 km"], ["zh-ru", "0.02 km", "0.0 km"]],
-      note: "The fit ends just past the farthest link of the test set, from all four starting points on MEHDIE and Pleiades-TM. On zh-ru the linked records have identical coordinates, so every threshold keeps every link and the four starts end at different values (0.02 to 18 km); the one with the best goal value is shown. Instead of three fitted values, one common threshold above all of them is used: 100 km. It loses no ground truth link in any test set." },
-    what: "Two records can only become a pair if their places are at most 100 km apart. A pair where either record has no coordinates always passes.",
+  { title: "Geo filter", label: "1", uses: "lat, lon",
+    fit: { kind: "Chosen by testing fixed thresholds",
+      how: "A set of fixed thresholds was tried: 1, 5, 10, 25, 50, 75, 100, 150, 200 and 500 km, and no filter. For each one the table shows, per test set, the number of pairs before and after the filter, and the share of ground truth links still left after it (PC after the filter, with the number of links).",
+      head: ["Threshold", "MEHDIE pairs before → after", "MEHDIE PC after", "Pleiades-TM pairs before → after", "Pleiades-TM PC after", "zh-ru pairs before → after", "zh-ru PC after"],
+      rows: [["1 km", "228,079,264 → 204,946,711", "0.905 (86/95)", "2,094,525 → 1,283,785", "0.815 (53/65)", "93,560,850 → 6,689,271", "1.000 (3,263/3,263)"],
+             ["5 km", "228,079,264 → 204,949,545", "0.968 (92/95)", "2,094,525 → 1,283,877", "0.908 (59/65)", "93,560,850 → 6,705,339", "1.000 (3,263/3,263)"],
+             ["10 km", "228,079,264 → 204,955,608", "0.968 (92/95)", "2,094,525 → 1,283,943", "0.954 (62/65)", "93,560,850 → 6,715,182", "1.000 (3,263/3,263)"],
+             ["25 km", "228,079,264 → 204,987,815", "0.979 (93/95)", "2,094,525 → 1,284,420", "0.969 (63/65)", "93,560,850 → 6,754,879", "1.000 (3,263/3,263)"],
+             ["<b>50 km (used)</b>", "228,079,264 → 205,076,522", "1.000 (95/95)", "2,094,525 → 1,285,108", "0.985 (64/65)", "93,560,850 → 6,840,723", "1.000 (3,263/3,263)"],
+             ["75 km", "228,079,264 → 205,175,219", "1.000 (95/95)", "2,094,525 → 1,285,893", "0.985 (64/65)", "93,560,850 → 6,951,770", "1.000 (3,263/3,263)"],
+             ["100 km", "228,079,264 → 205,283,282", "1.000 (95/95)", "2,094,525 → 1,286,873", "1.000 (65/65)", "93,560,850 → 7,066,000", "1.000 (3,263/3,263)"],
+             ["150 km", "228,079,264 → 205,514,149", "1.000 (95/95)", "2,094,525 → 1,289,418", "1.000 (65/65)", "93,560,850 → 7,298,279", "1.000 (3,263/3,263)"],
+             ["200 km", "228,079,264 → 205,674,806", "1.000 (95/95)", "2,094,525 → 1,292,555", "1.000 (65/65)", "93,560,850 → 7,537,951", "1.000 (3,263/3,263)"],
+             ["500 km", "228,079,264 → 206,872,689", "1.000 (95/95)", "2,094,525 → 1,319,254", "1.000 (65/65)", "93,560,850 → 9,449,319", "1.000 (3,263/3,263)"],
+             ["No filter", "228,079,264 → 228,079,264", "1.000 (95/95)", "2,094,525 → 2,094,525", "1.000 (65/65)", "93,560,850 → 93,560,850", "1.000 (3,263/3,263)"]],
+      note: "The filter can only rule out a pair where both records have coordinates. In MEHDIE only 2,675 of the 15,904 Yaqut records have them, so even 1 km leaves 90 % of its pairs; in Pleiades-TM half of the Trismegistos records have none. zh-ru has coordinates for almost every record, so the filter removes over 92 % of its pairs. The farthest ground truth link is 42.1 km in MEHDIE and 78.1 km in Pleiades-TM; in zh-ru linked records have identical coordinates, so every threshold keeps every link.",
+      more: {
+        how: "Keeping more links is not the whole story: a far-away place with a similar name takes a place in the top k of the records near it. So each threshold was also run through the whole pipeline (steps 2 and 3 with MinHash_LSH, k = 5), and the share of ground truth links among the final candidates (PC) was measured.",
+        head: ["Threshold", "MEHDIE PC", "Pleiades-TM PC", "zh-ru PC", "Mean PC"],
+        rows: [["1 km", "0.737", "0.708", "0.659", "0.701"],
+             ["5 km", "0.800", "0.800", "0.652", "0.751"],
+             ["10 km", "0.800", "0.846", "0.649", "0.765"],
+             ["25 km", "0.810", "0.862", "0.640", "0.771"],
+             ["<b>50 km (used)</b>", "0.832", "0.877", "0.625", "<b>0.778</b>"],
+             ["75 km", "0.832", "0.877", "0.613", "0.774"],
+             ["100 km", "0.832", "0.892", "0.601", "0.775"],
+             ["150 km", "0.821", "0.892", "0.571", "0.761"],
+             ["200 km", "0.821", "0.892", "0.550", "0.754"],
+             ["500 km", "0.821", "0.892", "0.466", "0.727"],
+             ["No filter", "0.800", "0.862", "0.271", "0.644"]],
+        note: "50 km gives the highest mean PC and is used. It loses one Pleiades-TM link to the filter (the one 78.1 km away), but on zh-ru every extra kilometre lets in more far-away look-alikes: PC there falls from 0.659 at 1 km to 0.271 with no filter. 100 km keeps every link and is only 0.003 behind (0.775). The number of candidate pairs is set by k, not by the threshold, so RR stays between 0.9991 and 0.9995 at every threshold. The methods in step 3 were compared with a 100 km filter, before the threshold was tested." } },
+    what: "Two records can only become a pair if their places are at most 50 km apart. A pair where either record has no coordinates always passes.",
     method: "Great-circle (haversine) distance with a hard cut-off.",
-    setting: "100 km, the same for every test set.",
+    setting: "50 km, the same for every test set.",
     out: "All pairs of records that are close enough, or that cannot be ruled out by distance." },
-  { title: "Phonetic score", uses: "title_ipa", used: "TFIDF_kNN",
-    tested: "The methods in <code>methods/</code>. Four of them were tested on the phonetic title; LM_kNN_search reads the title as written and belongs to step 3.",
-    fit: { kind: "Chosen by comparing methods",
-      how: "Every method was run on the phonetic titles behind the 100 km filter, once for each value of each of its parameters, and the share of ground truth links found (PC) was measured. The table shows each method's parameters, the values that were tried, and the highest PC reached on each test set, with the number of candidate pairs it took.",
+  { title: "Phonetic score", label: "2a", uses: "title_ipa", used: "MinHash_LSH",
+    tested: "All five methods in <code>methods/</code> were run through the whole pipeline, each one used for both the phonetic and the string score (see step 3).",
+    fit: { kind: "Parameters from a sweep",
+      how: "Before the pipeline was put together, every letter-based method was run on the phonetic titles alone, behind the 100 km filter, once for each value of each of its parameters, and the share of ground truth links found (PC) was measured. The table shows each method's parameters, the values that were tried, and the highest PC reached on each test set, with the number of candidate pairs it took.",
       head: ["Method", "Parameters that can be tuned", "Values tried", "Best value", "Highest PC and candidate pairs (MEHDIE / Pleiades-TM / zh-ru)"],
       rows: [
-        ["TFIDF_kNN (chosen)", "k: neighbours kept per record<br>piece lengths", "k: 1, 3, 5, 10<br>piece lengths: 1-2, 1-3, 2-3, 2-4, 3", "k = 10<br>piece lengths 2-3", "0.842 / 0.923 / 0.699<br>247,303 / 41,507 / 195,156 pairs"],
-        ["MinHash_LSH", "threshold: overlap needed to pair two names<br>n: piece length<br>num_perm: size of the signature", "threshold: 0.2, 0.3, 0.5, 0.7<br>n: 2, 3, 4<br>num_perm: 64, 128, 256", "n = 2, threshold = 0.2<br>num_perm = 128", "0.895 / 0.938 / 0.452<br>19,798,442 / 304,352 / 355,201 pairs"],
+        ["TFIDF_kNN", "k: neighbours kept per record<br>piece lengths", "k: 1, 3, 5, 10<br>piece lengths: 1-2, 1-3, 2-3, 2-4, 3", "k = 10<br>piece lengths 2-3", "0.842 / 0.923 / 0.699<br>247,303 / 41,507 / 195,156 pairs"],
+        ["MinHash_LSH (used)", "threshold: overlap needed to pair two names<br>n: piece length<br>num_perm: size of the signature", "threshold: 0.2, 0.3, 0.5, 0.7<br>n: 2, 3, 4<br>num_perm: 64, 128, 256", "n = 2, threshold = 0.2<br>num_perm = 128", "0.895 / 0.938 / 0.452<br>19,798,442 / 304,352 / 355,201 pairs"],
         ["Q_grams", "t: share of a name's pieces a key must contain<br>q: piece length<br>max_keys: cap on keys per name", "t: 0.4, 0.6, 0.8<br>q: 2, 3, 4<br>max_keys: 100, 500, 2000", "q = 2, t = 0.4", "0.874 / 0.785 / 0.177<br>1,414,941 / 13,624 / 52,986 pairs"],
         ["PassJoin", "tau: letter edits allowed", "tau: 0, 1, 2", "tau = 2", "0.905 / 0.738 / 0.157<br>9,930,809 / 43,997 / 152,482 pairs"],
-        ["LM_kNN_search", "k: neighbours kept per record<br>model", "Not run in this step", "", "It reads the title as written, not the phonetic title"]],
-      note: "With every parameter varied, TFIDF_kNN finds by far the most ground truth links on zh-ru. At their loosest settings the other methods find more links than TFIDF_kNN on some test sets, but only with many times as many pairs: MinHash_LSH with piece length 2 reaches 0.938 on Pleiades-TM, above TFIDF_kNN's 0.923, but needs 304,352 pairs against 41,507 (15 % of all possible pairs), and on MEHDIE PassJoin (0.905), MinHash_LSH (0.895) and Q_grams (0.874) are above TFIDF_kNN's 0.842 with 6 to 80 times as many pairs (1.4 to 19.8 million against 247,303). With a similar number of pairs TFIDF_kNN is ahead everywhere. The k of TFIDF_kNN is not fixed here: the number of partners kept per record is set in step 4. Other ways of scoring two phonetic titles (Jaccard overlap, shared q-grams, edit distance, Jaro-Winkler) were also compared with TF-IDF cosine, each record keeping its 5 best; none was better on all three test sets." },
-    what: "Every pair that passed the geo filter gets a score between 0 and 1 for how alike the two phonetic titles are.",
-    method: "TF-IDF cosine similarity (the method TFIDF_kNN, chosen among the five). Each phonetic title is cut into its 2- and 3-letter pieces; rare pieces weigh more than common ones; the score is the cosine between the two.",
-    setting: "Piece lengths 2 and 3.",
-    out: "The same pairs, each with a phonetic score." },
-  { title: "Title score", uses: "title", used: "LM_kNN_search",
-    tested: "All five methods in <code>methods/</code> were tested as the title score.",
+        ["LM_kNN_search", "k: neighbours kept per record<br>model", "Not run in this sweep", "", "It reads the title as written, not the phonetic title"]],
+      note: "The sweep set the parameter values the pipeline uses: piece length 2 for MinHash_LSH (and TF-IDF piece lengths 2-3, q = 2 for Q_grams in the comparison of step 3). The threshold and num_perm of MinHash_LSH are not used: the pipeline computes the Jaccard overlap that MinHash estimates exactly, and keeping the top k replaces the threshold. Which method is used was not decided here but by running the whole pipeline with each method (step 3)." },
+    what: "Runs side by side with the string score (step 2b), on the same pairs. Every pair that passed the geo filter gets a score between 0 and 1 for how alike the two phonetic titles are.",
+    method: "Jaccard overlap of letter pairs, the score MinHash_LSH estimates. Each phonetic title is padded with a space at both ends and cut into its 2-letter pieces; the score is the number of pieces the two titles share divided by the number of different pieces in both.",
+    setting: "Piece length 2. A record with several IPA encodings is compared by its first one.",
+    out: "For every record, a list of the records on the other side, sorted by phonetic score." },
+  { title: "String score", label: "2b", uses: "title", used: "MinHash_LSH",
+    tested: "The same five methods; the string score always uses the same method as the phonetic score.",
+    fit: { kind: "Same method as step 2a",
+      how: "The string score is not chosen on its own: it always uses the method of the phonetic score, and the method was chosen in step 3. The letter-based methods compare the title in Latin letters, because the two datasets of every test set are written in different scripts and would otherwise share almost no letters. LM_kNN_search, which does not compare letters, reads the title as written. Examples of the two inputs:",
+      head: ["Dataset", "Title", "String score compares (Latin letters)", "Phonetic score compares (title_ipa)"],
+      rows: [["Kima", "ג'דידה", "<code>gdydh</code>", "<code>dʒdida</code>"], ["Yaqut", "مكة", "<code>mkh</code>", "<code>mka</code>"],
+             ["Pleiades", "Freginatea", "<code>freginatea</code>", "<code>freginatea</code>"], ["Trismegistos", "Κεσμουχις", "<code>kesmoychis</code>", "<code>kesmuxis</code>"],
+             ["Wikidata_zh", "三上藩", "<code>sanshangfan</code>", "<code>sanʃangfan</code>"], ["Wikidata_ru", "Большой Балчуг", "<code>bolshoy balchug</code>", "<code>bolʃoi balxug</code>"]],
+      note: "The Latin letters are a letter-for-letter rendering of the spelling, not of the sound: Hebrew and Arabic stay without vowels (<code>gdydh</code>), and Greek ου stays <code>oy</code> where the phonetic title has <code>u</code>. So the two scores look at the name in two different ways, which is why a partner can be near the top of one list and not the other." },
+    what: "Runs side by side with the phonetic score (step 2a), on the same pairs and with the same method. Every pair gets a score between 0 and 1 for how alike the two titles are when written in Latin letters.",
+    method: "The same Jaccard overlap of 2-letter pieces, on the title transliterated with <code>phonetic_forms</code> (<code>candidate_generation/data/phonetics.py</code>): AnyAscii, lowercased, only the letters a–z kept.",
+    setting: "Piece length 2, as in the phonetic score.",
+    out: "For every record, a second list of the records on the other side, sorted by string score." },
+  { title: "Merge and keep top k", label: "3", uses: "both lists",
     fit: { kind: "Chosen by comparing methods",
-      how: "Nothing is fitted in this step either. Each of the five methods was tried as the title score in the full pipeline: 100 km filter, title score plus phonetic score, top k. Q_grams, MinHash_LSH and PassJoin answer yes or no, so each was given the score its answer is based on, and the four letter-based methods got the titles transliterated to Latin letters.",
-      head: ["Title score from (PC at k = 5)", "MEHDIE", "Pleiades-TM", "zh-ru"],
-      rows: [["LM_kNN_search (used)", "0.842", "0.862", "0.804"], ["PassJoin", "0.884", "0.892", "0.674"], ["TFIDF_kNN", "0.811", "0.892", "0.644"],
-             ["MinHash_LSH", "0.779", "0.862", "0.628"], ["Q_grams", "0.779", "0.862", "0.632"], ["No title score, phonetic only", "0.789", "0.831", "0.633"]],
-      note: "LM_kNN_search has the best average and is the only one that clearly helps on zh-ru. On Pleiades-TM PassJoin and TFIDF_kNN find 58 of the 65 links, LM_kNN_search, MinHash_LSH and Q_grams 56, and the phonetic score alone 54." },
-    what: "Every pair also gets a score for how alike the two titles are, each as written in its own script.",
-    method: "LaBSE cosine similarity (the method LM_kNN_search, chosen among the five). A multilingual language model turns each title into an embedding; the same name in different languages lands close together; the score is the cosine between the two.",
-    setting: "Model: sentence-transformers/LaBSE.",
-    out: "The same pairs, each with a phonetic score and a title score." },
-  { title: "Combine and keep top k", uses: "both scores",
-    fit: { kind: "Fitted by search",
-      how: "The weight between the two scores was searched from 0 (phonetic score only) to 1 (title score only) in steps of 0.1, and k and a minimum score were read off the same runs. A search over all values was used instead of gradient descent because it is a single number.",
-      head: ["Weight on the title score", "0", "0.3", "0.5 (used)", "0.7", "1"],
-      rows: [["Mean PC over the test sets, k = 5", "0.751", "0.828", "0.836", "0.807", "0.654"]],
-      note: "Adding the two scores beats either one alone, and 0.5 gives the highest mean (0.3 to 0.5 are within 0.01 of each other), so equal weights are used. No minimum score is used because no common value works on all three test sets.",
+      how: "Each of the five methods in <code>methods/</code> was run through the whole pipeline, used for both the phonetic and the string score: 100 km filter, both scores, merge, top k. Q_grams, MinHash_LSH and PassJoin answer yes or no, so each was given the score its answer is based on (shared q-grams, Jaccard overlap, edit similarity). The share of ground truth links found (PC) and the share of possible pairs removed (RR) were measured at k = 1, 3, 5 and 10. The table shows k = 5.",
+      head: ["Method (both scores)", "MEHDIE PC", "MEHDIE RR", "Pleiades-TM PC", "Pleiades-TM RR", "zh-ru PC", "zh-ru RR", "Mean PC"],
+      rows: [["TFIDF_kNN", "0.758", "0.99945", "0.862", "0.99198", "0.599", "0.99919", "0.739"],
+             ["<b>MinHash_LSH (used)</b>", "0.832", "0.99944", "0.892", "0.99172", "0.601", "0.99916", "<b>0.775</b>"],
+             ["Q_grams", "0.758", "0.99944", "0.831", "0.99138", "0.577", "0.99910", "0.722"],
+             ["PassJoin", "0.853", "0.99944", "0.815", "0.99122", "0.602", "0.99911", "0.757"],
+             ["LM_kNN_search", "0.758", "0.99943", "0.785", "0.99084", "0.769", "0.99900", "0.770"],
+             ["<i>Earlier pipeline: LaBSE title score + TF-IDF phonetic score, averaged</i>", "0.842", "0.99943", "0.862", "0.99032", "0.804", "0.99895", "0.836"]],
+      note: "MinHash_LSH has the highest mean PC and is used. LM_kNN_search is only 0.005 behind, with the opposite strengths: it is far better on zh-ru (0.769 against 0.601), where Chinese and Russian titles in Latin letters share few letters, and weaker on MEHDIE and Pleiades-TM, whose medieval and ancient names it rarely knows. RR is almost the same for every method, because the same k gives about the same number of pairs. The last row is the pipeline used before: the LaBSE score of the title and the TF-IDF score of the phonetic title, averaged with equal weights, k = 5. It finds more ground truth links than the pipeline now used (mean PC 0.836 against 0.775), almost all of the difference on zh-ru (0.804 against 0.601). All rows here use a 100 km filter; with the 50 km filter chosen in step 1, the pipeline reaches 0.832 / 0.877 / 0.625 (mean 0.778).",
       more: {
-        how: "Every row below is one combination: a method that gives the title score and a method that gives the phonetic score, added with equal weights, k = 5. First the phonetic method is varied while the title score stays LM_kNN_search, with each method at the piece length that was best in step 2 and at the default. Then the title method is varied while the phonetic score stays TFIDF_kNN. The numbers are the share of ground truth links found (PC).",
-        head: ["Title score from", "Phonetic score from", "MEHDIE", "Pleiades-TM", "zh-ru", "Mean"],
+        how: "Mean PC over the three test sets at each k, with the number of candidate pairs (MEHDIE / Pleiades-TM / zh-ru). Possible pairs: 228,079,264 / 2,094,525 / 93,560,850.",
+        head: ["Method (both scores)", "k = 1", "k = 3", "k = 5 (used)", "k = 10"],
         rows: [
-          ["<b>LM_kNN_search (LaBSE)</b>", "<b>TFIDF_kNN, piece lengths 2-3</b> (chosen)", "0.842", "0.862", "0.804", "0.836"],
-          ["LM_kNN_search (LaBSE)", "TFIDF_kNN, piece lengths 1-3", "0.832", "0.846", "0.803", "0.827"],
-          ["LM_kNN_search (LaBSE)", "TFIDF_kNN, piece lengths 2-4", "0.842", "0.831", "0.805", "0.826"],
-          ["LM_kNN_search (LaBSE)", "MinHash_LSH, piece length 2", "0.853", "0.877", "0.794", "0.841"],
-          ["LM_kNN_search (LaBSE)", "MinHash_LSH, piece length 3", "0.853", "0.831", "0.805", "0.829"],
-          ["LM_kNN_search (LaBSE)", "Q_grams, piece length 2", "0.842", "0.815", "0.784", "0.814"],
-          ["LM_kNN_search (LaBSE)", "Q_grams, piece length 3", "0.811", "0.815", "0.797", "0.808"],
-          ["LM_kNN_search (LaBSE)", "PassJoin", "0.863", "0.815", "0.793", "0.824"],
-          ["LM_kNN_search (LaBSE)", "none", "0.600", "0.585", "0.777", "0.654"],
-          ["PassJoin", "TFIDF_kNN, piece lengths 2-3", "0.884", "0.892", "0.674", "0.817"],
-          ["TFIDF_kNN, piece lengths 2-3", "TFIDF_kNN, piece lengths 2-3", "0.811", "0.892", "0.644", "0.782"],
-          ["MinHash_LSH, piece length 3", "TFIDF_kNN, piece lengths 2-3", "0.779", "0.862", "0.628", "0.756"],
-          ["Q_grams, piece length 3", "TFIDF_kNN, piece lengths 2-3", "0.779", "0.862", "0.632", "0.758"]],
-        note: "With LM_kNN_search as the title score, the phonetic methods are close: the rows differ by a few ground truth links on MEHDIE, by at most 0.02 PC on zh-ru and by up to 4 links on Pleiades-TM (53 to 57 of 65), and give the same number of candidate pairs (about 131,000 / 20,300 / 98,500). MinHash_LSH with piece length 2 is marginally above TFIDF_kNN on the mean (0.841 against 0.836), but no method is better on all three test sets, so TFIDF_kNN is kept. The title method matters much more: only LM_kNN_search lifts zh-ru, so it is kept. The other title methods read the titles written in Latin letters and were run at piece length 3 only. Combinations where both methods differ from the chosen ones were not run. Only the piece length is varied for the phonetic methods: their other parameters (threshold, t, tau, their own k) are cut-offs that the top k of the total score replaces." } },
-    what: "The two scores are added into one total score. Every record keeps its k best-scoring partners, and a pair is a candidate if either of its two records keeps it.",
-    method: '<span class="formula">score = 0.5 · title score + 0.5 · phonetic score</span>',
-    setting: "Equal weights, k = 5, no minimum score.",
+          ["TFIDF_kNN", "0.623<br>28,285 / 4,157 / 19,888", "0.701<br>78,081 / 10,603 / 47,907", "0.739<br>125,591 / 16,803 / 75,876", "0.784<br>240,073 / 32,083 / 142,394"],
+          ["<b>MinHash_LSH (used)</b>", "<b>0.638</b><br>28,339 / 4,169 / 19,802", "<b>0.739</b><br>79,048 / 10,802 / 49,284", "<b>0.775</b><br>127,894 / 17,351 / 78,876", "0.801<br>246,183 / 33,230 / 149,474"],
+          ["Q_grams", "0.587<br>28,139 / 4,162 / 19,886", "0.670<br>78,985 / 11,216 / 51,704", "0.722<br>128,235 / 18,046 / 83,805", "0.783<br>247,816 / 34,518 / 160,889"],
+          ["PassJoin", "0.603<br>28,282 / 4,197 / 19,801", "0.729<br>78,971 / 11,395 / 51,635", "0.757<br>128,257 / 18,391 / 83,443", "0.808<br>247,832 / 35,405 / 159,677"],
+          ["LM_kNN_search", "0.612<br>28,169 / 4,149 / 19,432", "0.715<br>79,731 / 11,759 / 56,463", "0.770<br>130,185 / 19,194 / 93,253", "<b>0.826</b><br>254,038 / 37,566 / 181,423"]],
+        note: "A larger k finds more links, but the number of candidate pairs grows about in step with k while the links found grow less and less. MinHash_LSH has the highest mean at k = 1, 3 and 5; at k = 10 LM_kNN_search does. k = 5 is kept. Because duplicates are kept, a letter method that scores a partner high in both lists spends two places on it, which is why the letter methods end up with fewer pairs than LM_kNN_search at the same k." } },
+    what: "For every record, its two score lists are put into one list, sorted from highest to lowest score, and the k best entries are kept. Duplicates are kept: a partner near the top of both lists takes two of the k places, so every record keeps exactly k entries, but can have fewer than k different partners. Both sides pick: every record of one dataset picks from the other and the other way round, and a pair is a candidate if either side picks it.",
+    method: '<span class="formula">top k of (phonetic list + string list)</span>',
+    setting: "k = 5. Pairs with a score of 0 are never kept.",
     out: "The candidate pairs: (source id, target id)." }
 ];
 const OTHER = ["Q_grams", "PassJoin", "MinHash_LSH", "TFIDF_kNN", "LM_kNN_search"];
@@ -168,10 +204,20 @@ function render() {
   $("set").innerHTML = "<p>" + S.about + '</p><div class="tablewrap"><table><tr><th>Dataset</th><th>Language of the title</th><th style="text-align:right">Records</th></tr>' +
     S.datasets.map(d => "<tr><td>" + d[0] + "</td><td>" + d[1] + '</td><td class="num">' + d[2] + "</td></tr>").join("") + "</table></div>" +
     '<p style="margin-top:12px">' + S.links + " ground truth links, " + S.pairs + " possible pairs.</p>";
-  $("steps").innerHTML = STEPS.map((s, i) => '<button class="step" data-step="' + i + '" aria-current="' + (i === step) + '"><span class="n">Step ' + (i + 1) +
-    '</span><span class="t">' + s.title + '</span><span class="u">uses ' + s.uses + "</span></button>").join("");
+  // the flow: 1 → (2a and 2b side by side) → 3 → candidates
+  const card = i => '<button class="step" data-step="' + i + '" aria-current="' + (i === step) + '"><span class="n">Step ' + STEPS[i].label +
+    '</span><span class="t">' + STEPS[i].title + '</span><span class="u">uses ' + STEPS[i].uses + "</span></button>";
+  const svg = d => '<svg viewBox="0 0 44 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + d +
+    '" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+  const link = d => '<div class="link">' + svg(d) + '<span class="down" aria-hidden="true">↓</span></div>';
+  const fork = "M0,50 H14 M14,50 C24,50 22,27 40,27 M14,50 C24,50 22,73 40,73 M34,23 L40,27 L34,31 M34,69 L40,73 L34,77";
+  const join = "M4,27 C22,27 20,50 30,50 M4,73 C22,73 20,50 30,50 M30,50 H40 M34,46 L40,50 L34,54";
+  const arrow = "M4,50 H40 M34,46 L40,50 L34,54";
+  $("steps").innerHTML = card(0) + link(fork) +
+    '<div class="par" role="group" aria-label="Steps 2a and 2b run side by side"><span class="par-label">side by side, same method</span>' + card(1) + card(2) + "</div>" +
+    link(join) + card(3) + link(arrow) + '<div class="out"><b>Candidates</b>(source id, target id)</div>';
   const s = STEPS[step];
-  $("step").innerHTML = "<h3>Step " + (step + 1) + ": " + s.title + "</h3><p>" + s.what + "</p><dl><dt>Method</dt><dd>" + s.method + "</dd><dt>Setting</dt><dd>" + s.setting +
+  $("step").innerHTML = "<h3>Step " + s.label + ": " + s.title + "</h3><p>" + s.what + "</p><dl><dt>Method</dt><dd>" + s.method + "</dd><dt>Setting</dt><dd>" + s.setting +
     "</dd><dt>Result</dt><dd>" + s.out + "</dd>" +
     (step === 1 || step === 2 ? "<dt>Methods tested</dt><dd>" + OTHER.map(m => '<span class="chip' + (m === s.used ? " used" : "") + '">' + m + (m === s.used ? " · chosen" : "") + "</span>").join("") +
       "<br>" + s.tested + " The highlighted one gave the best results and is the one the pipeline uses.</dd>" : "") + "</dl>" +

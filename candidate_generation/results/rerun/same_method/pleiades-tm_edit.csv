@@ -1,0 +1,5 @@
+testset,method,k,truth,found,PC,candidates,possible,RR,seconds
+pleiades-tm,PassJoin,1,65,45,0.6923,4197,2094525,0.997996,4.0
+pleiades-tm,PassJoin,3,65,52,0.8,11395,2094525,0.99456,4.0
+pleiades-tm,PassJoin,5,65,53,0.8154,18391,2094525,0.991219,4.0
+pleiades-tm,PassJoin,10,65,55,0.8462,35405,2094525,0.983096,4.0

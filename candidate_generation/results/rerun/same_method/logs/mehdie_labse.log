@@ -1,0 +1,7 @@
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2142.13it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Kima-Yaqut done after 1336 s
+LM_kNN_search  k=1   PC 0.537  RR 0.99988  |C| 28,169
+LM_kNN_search  k=3   PC 0.695  RR 0.99965  |C| 79,731
+LM_kNN_search  k=5   PC 0.758  RR 0.99943  |C| 130,185
+LM_kNN_search  k=10  PC 0.810  RR 0.99889  |C| 254,038

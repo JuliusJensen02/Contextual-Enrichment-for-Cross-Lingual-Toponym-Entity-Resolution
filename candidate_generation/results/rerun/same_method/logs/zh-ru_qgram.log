@@ -1,0 +1,5 @@
+Wikidata_zh-Wikidata_ru done after 40 s
+Q_grams        k=1   PC 0.412  RR 0.99979  |C| 19,886
+Q_grams        k=3   PC 0.530  RR 0.99945  |C| 51,704
+Q_grams        k=5   PC 0.577  RR 0.99910  |C| 83,805
+Q_grams        k=10  PC 0.642  RR 0.99828  |C| 160,889

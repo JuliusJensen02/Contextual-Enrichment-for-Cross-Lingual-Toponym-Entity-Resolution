@@ -1,0 +1,5 @@
+testset,method,k,truth,found,PC,candidates,possible,RR,seconds
+pleiades-tm,LM_kNN_search,1,65,46,0.7077,4149,2094525,0.998019,302.8
+pleiades-tm,LM_kNN_search,3,65,48,0.7385,11759,2094525,0.994386,302.8
+pleiades-tm,LM_kNN_search,5,65,51,0.7846,19194,2094525,0.990836,302.8
+pleiades-tm,LM_kNN_search,10,65,54,0.8308,37566,2094525,0.982065,302.8
