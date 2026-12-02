@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 import Methods.deepER.deeper as deeper
-from experiments.data_preparation import Pair
 
 VECTORS = {
     "Babylon": [1.0, 0.0],
@@ -54,21 +53,49 @@ def test_features_combine_text_similarity_and_toponym_attributes(encoder):
     assert sorted(encoder.calls[0]) == sorted(set(encoder.calls[0]))
 
 
-def test_train_save_load_and_match(encoder, tmp_path):
-    query = record("s1", "Babylon")
-    positive, negative = record("t1", "Bābili"), record("t2", "city", country="Egypt")
-    pair = Pair(query, [positive, negative], [True, False])
-
-    classifier = deeper.train_classifier([pair], n_estimators=5)
-    deeper.save_classifier(classifier, tmp_path / "deeper.joblib")
-    loaded = deeper.load_classifier(tmp_path / "deeper.joblib")
-
-    probabilities = deeper.match_probabilities(loaded, query, [positive, negative])
-    assert len(probabilities) == 2
-    assert all(0.0 <= p <= 1.0 for p in probabilities)
+def separable_data(seed=0, n=200):
+    """Features where the first one tells matches apart; a third of the other values is missing."""
+    rng = np.random.default_rng(seed)
+    y = np.array([0, 1] * (n // 2))
+    X = rng.normal(size=(n, len(deeper.FEATURE_NAMES))).astype(np.float32)
+    X[:, 0] = y * 2.0 + rng.normal(0, 0.3, n)
+    X[:, 1:][rng.random((n, len(deeper.FEATURE_NAMES) - 1)) < 0.33] = np.nan
+    return X, y
 
 
-def test_train_requires_both_labels(encoder):
-    pair = Pair(record("s1", "Babylon"), [record("t1", "Bābili")], [True])
+def test_the_network_learns_keeps_the_best_epoch_and_survives_save_and_load(tmp_path, monkeypatch):
+    monkeypatch.setattr(deeper, "EPOCHS", 4)
+    X, y = separable_data()
+    scores = []
+
+    def select(labels, probabilities):
+        score = float(np.mean((probabilities >= 0.5) == labels)) - len(scores) * 0.01  # earlier epochs score higher
+        scores.append(score)
+        return 0.1 * len(scores), score
+
+    model, threshold = deeper.train_classifier(X, y, X, y, select, seed=13)
+
+    assert len(scores) == 4
+    assert threshold == pytest.approx(0.1 * (int(np.argmax(scores)) + 1))  # the threshold of the best epoch
+    probabilities = model.predict_proba(X)
+    assert np.mean((probabilities >= 0.5) == y) > 0.9
+
+    deeper.save_classifier(model, tmp_path / "deeper.pt")
+    assert np.allclose(deeper.load_classifier(tmp_path / "deeper.pt").predict_proba(X), probabilities)
+
+
+def test_training_is_reproducible_with_a_seed(monkeypatch):
+    monkeypatch.setattr(deeper, "EPOCHS", 2)
+    X, y = separable_data()
+    select = lambda labels, probabilities: (0.5, 0.0)  # noqa: E731
+
+    first, _ = deeper.train_classifier(X, y, X, y, select, seed=13)
+    second, _ = deeper.train_classifier(X, y, X, y, select, seed=13)
+
+    assert np.array_equal(first.predict_proba(X), second.predict_proba(X))
+
+
+def test_train_requires_both_labels():
+    X, y = separable_data()
     with pytest.raises(ValueError, match="both matches and non-matches"):
-        deeper.train_classifier([pair])
+        deeper.train_classifier(X, np.ones_like(y), X, y, lambda *_: (0.5, 0.0), seed=13)

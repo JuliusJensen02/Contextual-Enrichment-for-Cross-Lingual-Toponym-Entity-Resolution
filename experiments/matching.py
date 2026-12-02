@@ -49,7 +49,7 @@ def match_with_bi_encoder(classifier, query, candidate, threshold: float):
 def match_with_deeper(classifier, query, candidates, threshold: float = 0.5) -> list[dict]:
     """Score query/candidate pairs with a DeepER classifier."""
     # Load the trained classifier before this method is called,
-    # for example with Methods.deepER.deeper.load_classifier("path/to/model.joblib").
+    # for example with Methods.deepER.deeper.load_classifier("path/to/model.pt").
     from Methods.deepER.deeper import match_probabilities
 
     return [

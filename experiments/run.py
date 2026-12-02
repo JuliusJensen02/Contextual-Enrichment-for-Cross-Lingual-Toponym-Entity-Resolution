@@ -41,11 +41,11 @@ def predict_deeper(pairs, test_set, combination, seed):
     from Methods.deepER.deeper import load_classifier, pair_features
 
     model_dir = MODELS_DIR / "deeper" / run_name(test_set, combination, seed)
-    classifier = load_classifier(model_dir / "model.joblib")
+    classifier = load_classifier(model_dir / "model.pt")
     threshold = json.loads((model_dir / "threshold.json").read_text())["threshold"]
 
     X, _ = pair_features(pairs)
-    probabilities = iter(classifier.predict_proba(X)[:, 1])
+    probabilities = iter(classifier.predict_proba(X))
     return {(pair.query.id, candidate.id)
             for pair in pairs for candidate in pair.candidates if next(probabilities) >= threshold}
 

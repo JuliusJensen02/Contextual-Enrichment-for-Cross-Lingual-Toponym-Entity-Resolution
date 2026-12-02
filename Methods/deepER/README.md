@@ -1,27 +1,43 @@
 # DeepER
 
-A DeepER-style matcher for one query record and one candidate record.
+DeepER (Ebraheem et al., "Distributed Representations of Tuples for Entity
+Resolution", PVLDB 2018), averaging variant, for one query record and one
+candidate record.
 
 1. Every text attribute is encoded with multilingual LaBSE: the title plus one
    attribute per attribute category in `experiments/data_preparation.py`
    (name_variants, relation, classification, description). An attribute with
    several values (e.g. several name variants) gets the mean of their vectors.
-2. Each query/candidate pair becomes a feature vector: the cosine similarity per
-   text attribute, IPA similarity of the titles, the minimum distance between the
-   coordinates, and temporal overlap/gap. A feature is missing (NaN) when either
-   record lacks the attribute.
-3. A balanced random forest is trained on the labelled train split. Missing
-   features are set to 0 and flagged with indicator columns.
-4. **The decision threshold is tuned on the validation split**: the threshold that
-   gives the best F-beta (`BETA` in `experiments/config.py`) on the validation
-   pairs is saved with the model and used on the test split.
+2. Each query/candidate pair becomes a **similarity vector**: the cosine
+   similarity per text attribute.
+3. A **small neural network** classifies the similarity vector: one hidden
+   "similarity layer" of 50 units (ReLU), then the match output. As in the
+   paper's experiments it is trained with Adam (learning rate 0.01, weight decay
+   1e-3), batch size 16, for 20 epochs. The loss weights the matches up to
+   balance the classes.
+4. **The epoch and the decision threshold are chosen on the validation split**:
+   after every epoch the validation pairs are scored, the threshold with the best
+   F-beta (`BETA` in `experiments/config.py`) is found, and the epoch with the
+   best validation F-beta is kept with its threshold (`threshold.json`), which is
+   used on the test split.
 
-LaBSE replaces the paper's monolingual GloVe vectors, so names and descriptions
-in different languages and scripts are compared in one embedding space.
+## Where it differs from the paper
+
+- **LaBSE instead of GloVe**, so names and descriptions in different languages
+  and scripts are compared in one embedding space. LaBSE is not fine-tuned (the
+  paper's main experiments did not tune the embeddings either).
+- **Extra features** besides the cosine per attribute: the IPA similarity of the
+  titles, the minimum distance between the coordinates, and temporal
+  overlap/gap. The paper treats every attribute as text; without these features
+  the absolute geography and temporal categories would barely change the input.
+  Features are standardised on the train split; a missing feature (either record
+  lacks the attribute) is set to 0 and flagged with its own input.
+- Not implemented: the paper's LSTM composition variant, and its LSH blocking
+  (candidate generation is done separately, see `candidate_generation/`).
 
 ## Running
 
 DeepER is trained and evaluated by the entity matching experiment:
 
-    python -m experiments.train   # writes experiments/models/deeper/<run>/model.joblib + threshold.json
-    python -m experiments.run     # adds the test-split results to experiments/results/results.csv
+    python -m experiments.train   # writes experiments/models/deeper/<run>/model.pt + threshold.json
+    python -m experiments.run     # adds the test split results to experiments/results/results.csv

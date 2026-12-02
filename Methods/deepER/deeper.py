@@ -1,19 +1,25 @@
 """
-DeepER baseline: mean-pooled LaBSE vector per attribute -> attribute-wise similarity -> random forest.
+DeepER (Ebraheem et al., 2018), averaging variant: mean-pooled LaBSE vector per attribute -> attribute-wise
+similarity vector -> a small neural network. See README.md.
 """
 import math
 import re
 from difflib import SequenceMatcher
 
-import joblib
 import numpy as np
+import torch
 from sentence_transformers import SentenceTransformer
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import make_pipeline
+from torch import nn
 
 MODEL_NAME = "sentence-transformers/LaBSE"
 _model = None
+
+# The network and its training, as in the paper's experiments (Section 5.1).
+SIMILARITY_LAYER_SIZE = 50
+LEARNING_RATE = 0.01
+WEIGHT_DECAY = 1e-3
+BATCH_SIZE = 16
+EPOCHS = 20
 
 
 def get_model():
@@ -140,37 +146,83 @@ def pair_features(pairs) -> tuple[np.ndarray, np.ndarray]:
     return np.array(X, dtype=np.float32).reshape(-1, len(FEATURE_NAMES)), np.array(y)
 
 
-def train_classifier(pairs, seed: int = 42, **params):
-    """Train a balanced random forest on labelled Pairs from experiments.data_preparation.load_pairs.
+class DeepER(nn.Module):
+    """Similarity vector (standardised, missing values 0 plus a missing flag per feature) -> similarity layer
+    -> match logit."""
 
-    Missing features are set to 0 and flagged with indicator columns.
-    """
-    X, y = pair_features(pairs)
-    if set(y.tolist()) != {0, 1}:
-        raise ValueError("Training pairs need both matches and non-matches.")
-    forest = {"n_estimators": 300, "min_samples_leaf": 2, "class_weight": "balanced_subsample", "n_jobs": -1}
-    clf = make_pipeline(
-        SimpleImputer(strategy="constant", fill_value=0.0, add_indicator=True, keep_empty_features=True),
-        RandomForestClassifier(random_state=seed, **(forest | params)),
-    )
-    return clf.fit(X, y)
+    def __init__(self, mean: np.ndarray, std: np.ndarray):
+        super().__init__()
+        self.register_buffer("mean", torch.tensor(mean, dtype=torch.float32))
+        self.register_buffer("std", torch.tensor(std, dtype=torch.float32))
+        self.layers = nn.Sequential(nn.Linear(2 * len(FEATURE_NAMES), SIMILARITY_LAYER_SIZE), nn.ReLU(),
+                                    nn.Linear(SIMILARITY_LAYER_SIZE, 1))
+
+    def forward(self, X: torch.Tensor) -> torch.Tensor:
+        missing = torch.isnan(X)
+        standardised = torch.where(missing, torch.zeros_like(X), (X - self.mean) / self.std)
+        return self.layers(torch.cat([standardised, missing.float()], dim=1)).squeeze(1)
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        """The match probability of every row of X."""
+        self.eval()
+        with torch.no_grad():
+            return torch.sigmoid(self(torch.tensor(X, dtype=torch.float32))).numpy()
 
 
-def save_classifier(clf, path):
-    joblib.dump(clf, path)
+def train_classifier(X_train, y_train, X_val, y_val, select, seed: int) -> tuple[DeepER, float]:
+    """Train for EPOCHS on the train pairs, with the matches weighted up to balance the classes. After every epoch,
+    select(y_val, validation probabilities) returns (threshold, score); the epoch with the best validation score is
+    kept. Returns that model and its threshold."""
+    for name, y in (("train", y_train), ("validation", y_val)):
+        if set(y.tolist()) != {0, 1}:
+            raise ValueError(f"The {name} pairs need both matches and non-matches.")
+    torch.manual_seed(seed)
+    mean, std = np.nanmean(X_train, axis=0), np.nanstd(X_train, axis=0)
+    mean = np.nan_to_num(mean)                                 # a feature that is always missing
+    std = np.where(np.isfinite(std) & (std > 0), std, 1.0)
+    model = DeepER(mean, std)
+
+    positives = int(y_train.sum())
+    loss_function = nn.BCEWithLogitsLoss(pos_weight=torch.tensor((len(y_train) - positives) / positives))
+    optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
+    data = torch.utils.data.TensorDataset(torch.tensor(X_train, dtype=torch.float32),
+                                          torch.tensor(y_train, dtype=torch.float32))
+    batches = torch.utils.data.DataLoader(data, batch_size=BATCH_SIZE, shuffle=True,
+                                          generator=torch.Generator().manual_seed(seed))
+
+    best = None
+    for _ in range(EPOCHS):
+        model.train()
+        for X, y in batches:
+            optimizer.zero_grad()
+            loss_function(model(X), y).backward()
+            optimizer.step()
+        threshold, score = select(y_val, model.predict_proba(X_val))
+        if best is None or score > best[0]:
+            best = (score, threshold, {key: value.clone() for key, value in model.state_dict().items()})
+
+    _, threshold, state = best
+    model.load_state_dict(state)
+    return model, threshold
 
 
-def load_classifier(path):
-    clf = joblib.load(path)
-    if getattr(clf, "n_features_in_", None) != len(FEATURE_NAMES):
+def save_classifier(model: DeepER, path):
+    torch.save(model.state_dict(), path)
+
+
+def load_classifier(path) -> DeepER:
+    state = torch.load(path)
+    if state["mean"].shape[0] != len(FEATURE_NAMES):
         raise ValueError(f"Model was trained with a different feature set; expected {', '.join(FEATURE_NAMES)}.")
-    return clf
+    model = DeepER(state["mean"].numpy(), state["std"].numpy())
+    model.load_state_dict(state)
+    return model
 
 
-def match_probabilities(clf, query, candidates) -> list[float]:
+def match_probabilities(model: DeepER, query, candidates) -> list[float]:
     """Match probability for each candidate of one query."""
     if not candidates:
         return []
     query_enc, *candidate_encs = encode_records([query, *candidates])
     X = np.array([compare(query_enc, enc) for enc in candidate_encs], dtype=np.float32)
-    return clf.predict_proba(X)[:, 1].tolist()
+    return model.predict_proba(X).tolist()

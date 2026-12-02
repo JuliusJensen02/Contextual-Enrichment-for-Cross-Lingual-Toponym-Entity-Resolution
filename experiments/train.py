@@ -56,19 +56,24 @@ def train_bi_encoder(test_set, combination, seed):
 # ------------------------------------------------------------------ DeepER
 
 def train_deeper(test_set, combination, seed):
-    """Random forest on the train split; the decision threshold is tuned on the validation split (F-beta)."""
+    """Neural network on the train split; the epoch and the decision threshold are chosen on the validation split
+    (F-beta)."""
     out = MODELS_DIR / "deeper" / run_name(test_set, combination, seed)
-    if (out / "model.joblib").exists():
+    if (out / "model.pt").exists():
         return
-    from Methods.bi_encoder.tune_gradientboost import tune_threshold
+    from Methods.bi_encoder.tune_gradientboost import f_beta, tune_threshold
     from Methods.deepER.deeper import pair_features, save_classifier, train_classifier
 
-    clf = train_classifier(load_pairs(test_set, attribute_categories=combination, dataset_type="train"), seed=seed)
+    def select(y, probabilities):
+        threshold = tune_threshold(y, probabilities, BETA)
+        return threshold, f_beta(y, (probabilities >= threshold).astype(int), BETA)[2]
+
+    X_tr, y_tr = pair_features(load_pairs(test_set, attribute_categories=combination, dataset_type="train"))
     X_va, y_va = pair_features(load_pairs(test_set, attribute_categories=combination, dataset_type="validation"))
-    threshold = tune_threshold(y_va, clf.predict_proba(X_va)[:, 1], BETA)
+    model, threshold = train_classifier(X_tr, y_tr, X_va, y_va, select, seed)
 
     out.mkdir(parents=True, exist_ok=True)
-    save_classifier(clf, out / "model.joblib")
+    save_classifier(model, out / "model.pt")
     (out / "threshold.json").write_text(json.dumps({"threshold": threshold}, indent=2))
 
 
