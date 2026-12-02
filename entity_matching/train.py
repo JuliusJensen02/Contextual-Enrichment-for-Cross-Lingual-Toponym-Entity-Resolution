@@ -60,10 +60,10 @@ def train_ditto(test_set, combination, seed):
     from entity_matching.methods.ditto.ditto import load_model, match_probabilities, train_model
     from entity_matching.metrics import tune_threshold
 
-    train_pairs, validation_pairs, test_pairs = (load_pairs(test_set, combination, split=split)
-                                                 for split in ("train", "validation", "test"))
+    train_pairs = load_pairs(test_set, combination, split="train")
+    validation_pairs = load_pairs(test_set, combination, split="validation")
     if not (out / "model.pt").exists():
-        train_model(train_pairs, validation_pairs, test_pairs, out, lm=DITTO_LM, max_len=DITTO_MAX_LEN,
+        train_model(train_pairs, validation_pairs, out, lm=DITTO_LM, max_len=DITTO_MAX_LEN,
                     batch_size=DITTO_BATCH_SIZE, epochs=DITTO_EPOCHS, seed=seed)
     if not (out / "model.pt").exists():
         raise RuntimeError("Ditto saved no model: its validation F1 stayed 0 in every epoch")

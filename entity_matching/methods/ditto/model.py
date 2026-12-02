@@ -25,22 +25,16 @@ class DittoModel(nn.Module):
         return self.fc(self.bert(x.to(self.device))[0][:, 0, :])
 
 
-def evaluate(model, iterator, threshold=None):
-    """F1 at the given threshold, or (best F1, its threshold) when no threshold is given."""
+def evaluate(model, iterator) -> float:
+    """The best F1 over the thresholds 0.00, 0.05, ..., 0.95."""
     probabilities, labels = [], []
     with torch.no_grad():
         for x, y in iterator:
             probabilities += model(x).softmax(dim=1)[:, 1].cpu().numpy().tolist()
             labels += y.cpu().numpy().tolist()
 
-    if threshold is not None:
-        return metrics.f1_score(labels, [p > threshold for p in probabilities])
-    best_threshold, best_f1 = 0.5, 0.0
-    for candidate in np.arange(0.0, 1.0, 0.05):
-        f1 = metrics.f1_score(labels, [p > candidate for p in probabilities])
-        if f1 > best_f1:
-            best_threshold, best_f1 = candidate, f1
-    return best_f1, best_threshold
+    return max(metrics.f1_score(labels, [p > threshold for p in probabilities])
+               for threshold in np.arange(0.0, 1.0, 0.05))
 
 
 def train_step(train_iter, model, optimizer, scheduler, hp):
@@ -63,7 +57,7 @@ def train_step(train_iter, model, optimizer, scheduler, hp):
             print(f"step: {i}, loss: {loss.item()}")
 
 
-def train(trainset, validset, testset, hp):
+def train(trainset, validset, hp):
     """Train for hp.n_epochs and save the model of the epoch with the best validation F1 to
     <hp.logdir>/<hp.task>/model.pt."""
     def loader(dataset, batch_size, shuffle=False):
@@ -72,7 +66,6 @@ def train(trainset, validset, testset, hp):
 
     train_iter = loader(trainset, hp.batch_size, shuffle=True)
     valid_iter = loader(validset, hp.batch_size * 16)
-    test_iter = loader(testset, hp.batch_size * 16)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = DittoModel(device=device, lm=hp.lm).to(device)
@@ -80,18 +73,17 @@ def train(trainset, validset, testset, hp):
     num_steps = ((len(trainset) + hp.batch_size - 1) // hp.batch_size) * hp.n_epochs
     scheduler = get_linear_schedule_with_warmup(optimizer, num_warmup_steps=0, num_training_steps=num_steps)
 
-    best_dev_f1 = best_test_f1 = 0.0
+    best_dev_f1 = 0.0
     for epoch in range(1, hp.n_epochs + 1):
         model.train()
         train_step(train_iter, model, optimizer, scheduler, hp)
 
         model.eval()
-        dev_f1, threshold = evaluate(model, valid_iter)
-        test_f1 = evaluate(model, test_iter, threshold=threshold)
+        dev_f1 = evaluate(model, valid_iter)
         if dev_f1 > best_dev_f1:
-            best_dev_f1, best_test_f1 = dev_f1, test_f1
+            best_dev_f1 = dev_f1
             directory = os.path.join(hp.logdir, hp.task)
             os.makedirs(directory, exist_ok=True)
             torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
                         "scheduler": scheduler.state_dict(), "epoch": epoch}, os.path.join(directory, "model.pt"))
-        print(f"epoch {epoch}: dev_f1={dev_f1}, f1={test_f1}, best_f1={best_test_f1}")
+        print(f"epoch {epoch}: dev_f1={dev_f1}, best_dev_f1={best_dev_f1}")
