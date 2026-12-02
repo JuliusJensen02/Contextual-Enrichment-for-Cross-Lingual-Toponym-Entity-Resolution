@@ -27,10 +27,13 @@ Names may be written in different languages and scripts.
 
 
 def create_prompt(query, candidates) -> str:
-    """The query and its numbered candidates as JSON, with every attribute that any of them has."""
-    records = [query, *candidates]
-    attributes = [field.name for field in fields(query)
-                  if field.name not in ("dataset", "id") and any(getattr(record, field.name) for record in records)]
+    """The query and its numbered candidates as JSON, with every attribute that any of them has, in the order
+    they first appear (the query first)."""
+    attributes = []
+    for record in (query, *candidates):
+        for field in fields(record):
+            if field.name not in ("dataset", "id", *attributes) and getattr(record, field.name):
+                attributes.append(field.name)
 
     query_json = {attribute: getattr(query, attribute) for attribute in attributes}
     candidates_json = [{"candidate": number, **{attribute: getattr(candidate, attribute) for attribute in attributes}}
@@ -42,7 +45,7 @@ def create_prompt(query, candidates) -> str:
 Candidate records:
 {json.dumps(candidates_json, ensure_ascii=False, indent=2)}
 
-Which candidate refers to the same place as the query record? At most one candidate matches. If none of them refer to the same place, answer 0. A null value means the attribute is unknown.
+Which candidate refers to the same place as the query record? At most one candidate matches. If none of them refer to the same place, answer 0. An empty value ("") means the attribute is unknown.
 Return ONLY strictly JSON (no markdown, no extra text) in the form: {{"match": <candidate number or 0>}}"""
 
 

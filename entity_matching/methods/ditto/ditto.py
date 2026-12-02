@@ -17,7 +17,12 @@ from .model import DittoModel, train
 def serialize(record) -> str:
     """'COL <attribute> VAL <value> ...' for every non-empty attribute of the record."""
     values = ((field.name, getattr(record, field.name)) for field in fields(record) if field.name not in ("dataset", "id"))
-    return " ".join(f"COL {name} VAL {' '.join(value.split())}" for name, value in values if value)
+    return " ".join(f"COL {name} VAL {_one_line(value)}" for name, value in values if value)
+
+
+def _one_line(value: str) -> str:
+    """A line of Ditto input holds one tab-separated pair, so tabs and newlines become spaces."""
+    return value.replace("\t", " ").replace("\n", " ")
 
 
 def _lines(pairs) -> list[str]:
