@@ -54,20 +54,14 @@ def test_text_features_compare_the_best_matching_values_of_all_category_fields()
     features = dict(zip(bi_encoder.FEATURE_NAMES, bi_encoder.pair_features([Pair(query, [candidate], [True])])[0][0]))
 
     assert features["name_variants_cos"] == pytest.approx(0.0)           # wiki_title is used (else NaN), no value matches
-    # only country vs country counts: across fields, capital "Cairo" would match neighbour "Kish" (cosine 1)
-    assert features["relational_geography_cos"] == pytest.approx(0.0)
+    # relational fields are only compared with the same field: capital "Cairo" would match neighbour "Kish" (cosine 1)
+    assert features["country_cos"] == pytest.approx(0.0)
+    assert np.isnan(features["capital_cos"]) and np.isnan(features["neighbours_cos"])
+    # the source title "Bible" is not compared with the query's description
+    assert np.isnan(features["description_cos"]) and np.isnan(features["described_by_cos"])
     assert features["population_log_diff"] == pytest.approx(np.log(10))
-    assert bi_encoder._values(query, "name_variants") == [("name_variants", "Xx"), ("name_variants", "Yy")]
-    assert bi_encoder._values(query, "description") == [("description", "Ancient city; capital of Babylonia")]
-
-
-def test_relational_geography_without_a_shared_field_is_missing():
-    query = record(DatasetName.WIKIDATA_ZH, "1", "Babylon", capital="Cairo")
-    candidate = record(DatasetName.WIKIDATA_RU, "1", "Bābil", neighbours="Kish")
-
-    X, _ = bi_encoder.pair_features([Pair(query, [candidate], [True])])
-
-    assert np.isnan(X[0][bi_encoder.FEATURE_NAMES.index("relational_geography_cos")])
+    assert bi_encoder._values(query, "name_variants") == ["Xx", "Yy"]
+    assert bi_encoder._values(query, "description") == ["Ancient city; capital of Babylonia"]
 
 
 def test_a_nan_coordinate_is_missing_instead_of_far_away():

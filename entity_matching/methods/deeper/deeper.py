@@ -30,20 +30,23 @@ def get_model():
     return _model
 
 
-# One text attribute per attribute category in entity_matching/data_preparation.py (title is always loaded),
-# built from the Record fields that category covers in each dataset. title_ipa (name_variants) is compared
+# One text attribute per kind of information in the attribute categories of entity_matching/data_preparation.py
+# (title is always loaded). Fields of one attribute hold the same kind of value, stored in different fields by
+# different datasets, so they are pooled. relational_geography holds different kinds (a country is never compared
+# with a capital or a neighbour), so each of its fields is its own attribute, as is described_by (source titles, not
+# a description). title_ipa (name_variants) is compared
 # phonetically, and the absolute_geography and temporal categories and population numerically, in compare().
 TEXT_FIELDS = {
     "title": ("title",),
     "name_variants": ("name_variants", "wiki_title"),
-    "relational_geography": ("country", "capital", "neighbours"),
+    "country": ("country",),            # relational_geography
+    "capital": ("capital",),            # relational_geography
+    "neighbours": ("neighbours",),      # relational_geography
     "classification": ("types", "instance_of_label"),
-    "description": ("details", "described_by", "description", "text_snippets"),
+    "description": ("description", "details", "text_snippets"),
+    "described_by": ("described_by",),  # description
 }
 TEXT_ATTRIBUTES = tuple(TEXT_FIELDS)
-# Attributes whose fields are kept apart: each field gets its own mean vector and only the same field is compared
-# (a capital with a capital, never with a neighbour). The feature is the mean cosine over the fields both have.
-SAME_FIELD_ONLY = {"relational_geography"}
 FEATURE_NAMES = (
     *(f"{attribute}_similarity" for attribute in TEXT_ATTRIBUTES),
     "phonetic_similarity",
@@ -63,14 +66,10 @@ def _values(record, *names, separator=_SEPARATOR) -> list[str]:
     return [part for part in parts if part]
 
 
-def _attribute_values(record, attribute) -> dict[str, list[str]]:
-    """{field: its values} for an attribute in SAME_FIELD_ONLY, else {attribute: the values of all its fields}."""
+def _attribute_values(record, attribute) -> list[str]:
+    """The distinct values of all the attribute's fields, so a value repeated in several fields counts once."""
     separator = _DESCRIPTION_SEPARATOR if attribute == "description" else _SEPARATOR
-    fields = TEXT_FIELDS[attribute]
-    if attribute in SAME_FIELD_ONLY:
-        return {field: values for field in fields if (values := _values(record, field, separator=separator))}
-    values = _values(record, *fields, separator=separator)
-    return {attribute: values} if values else {}
+    return list(dict.fromkeys(_values(record, *TEXT_FIELDS[attribute], separator=separator)))
 
 
 def _coordinates(record) -> list[tuple[float, float]]:
@@ -105,19 +104,19 @@ def _population(record):
 
 
 def encode_records(records) -> list[dict]:
-    """Encode records with one batched LaBSE call: per text attribute {field or attribute: mean vector of its
-    values} (see _attribute_values). Missing attributes are left out."""
+    """Encode records with one batched LaBSE call: per text attribute the mean vector of its values. Missing
+    attributes are left out."""
     texts = [{attr: _attribute_values(record, attr) for attr in TEXT_FIELDS} for record in records]
-    unique = sorted({value for record in texts for groups in record.values() for values in groups.values()
-                     for value in values})
+    unique = sorted({value for record in texts for values in record.values() for value in values})
     vectors = dict(zip(unique, get_model().encode(unique, normalize_embeddings=True, batch_size=256))) if unique else {}
 
     encoded = []
     for record, record_texts in zip(records, texts):
         enc = {}
-        for attr, groups in record_texts.items():
-            if groups:
-                enc[attr] = {group: _mean_vector([vectors[value] for value in values]) for group, values in groups.items()}
+        for attr, values in record_texts.items():
+            if values:
+                mean = np.mean([vectors[value] for value in values], axis=0)
+                enc[attr] = mean / (np.linalg.norm(mean) or 1.0)
         if ipa := _values(record, "title_ipa"):
             enc["phonetic"] = ipa
         if points := _coordinates(record):
@@ -130,17 +129,6 @@ def encode_records(records) -> list[dict]:
     return encoded
 
 
-def _mean_vector(vectors) -> np.ndarray:
-    mean = np.mean(vectors, axis=0)
-    return mean / (np.linalg.norm(mean) or 1.0)
-
-
-def _similarity(a: dict, b: dict) -> float:
-    """Mean cosine over the groups (fields, or the whole attribute) both records have; NaN when they share none."""
-    shared = a.keys() & b.keys()
-    return float(np.mean([a[group] @ b[group] for group in shared])) if shared else np.nan
-
-
 def haversine_km(a, b):
     lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
@@ -149,7 +137,7 @@ def haversine_km(a, b):
 
 def compare(a, b) -> list[float]:
     """Feature vector for two encoded records, in FEATURE_NAMES order. NaN when missing on either side."""
-    features = [_similarity(a[attr], b[attr]) if attr in a and attr in b else np.nan for attr in TEXT_ATTRIBUTES]
+    features = [float(a[attr] @ b[attr]) if attr in a and attr in b else np.nan for attr in TEXT_ATTRIBUTES]
     features.append(max(
         (SequenceMatcher(None, x.casefold(), y.casefold()).ratio() for x in a.get("phonetic", []) for y in b.get("phonetic", [])),
         default=np.nan,
