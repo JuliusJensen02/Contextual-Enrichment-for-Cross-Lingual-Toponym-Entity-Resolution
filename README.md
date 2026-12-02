@@ -60,7 +60,8 @@ python -m entity_matching.run     # evaluates every method: entity_matching/resu
 ```
 
 Results are precision, recall, F1 and F-beta (beta = 5) over the candidates of the test split; golden links
-missed by candidate generation are not counted.
+missed by candidate generation are not counted. Recall is therefore the share of the golden links that survived
+candidate generation, not of all golden links; end-to-end recall is the candidate generation recall times this.
 
 ## Setup
 

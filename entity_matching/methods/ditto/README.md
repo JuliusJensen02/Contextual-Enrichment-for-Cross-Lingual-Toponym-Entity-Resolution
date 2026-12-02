@@ -15,7 +15,7 @@ class-weighted loss.
   training and prediction use the same serialization.
 - The model is fine-tuned on the train split (`DITTO_*` in
   `entity_matching/config.py`, default multilingual DistilBERT); the epoch with the
-  best validation F1 is saved.
+  best validation F-beta (`BETA`, over all thresholds) is saved.
 - **The decision threshold is tuned on the validation split**: the saved model
   scores the validation pairs, and the threshold with the best F-beta (`BETA` in
   `entity_matching/config.py`) is saved next to it (`threshold.json`) and used on

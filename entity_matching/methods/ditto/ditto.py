@@ -31,8 +31,8 @@ def _lines(pairs) -> list[str]:
 
 
 def train_model(train_pairs, validation_pairs, out_dir: Path, *, lm: str, max_len: int,
-                batch_size: int, epochs: int, seed: int):
-    """Fine-tune on the train pairs; the epoch with the best validation F1 is saved to out_dir/model.pt."""
+                batch_size: int, epochs: int, seed: int, beta: float):
+    """Fine-tune on the train pairs; the epoch with the best validation F-beta is saved to out_dir/model.pt."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -40,7 +40,7 @@ def train_model(train_pairs, validation_pairs, out_dir: Path, *, lm: str, max_le
 
     datasets = [DittoDataset(_lines(pairs), max_len=max_len, lm=lm) for pairs in (train_pairs, validation_pairs)]
     hp = SimpleNamespace(task=out_dir.name, logdir=str(out_dir.parent), lm=lm, batch_size=batch_size,
-                         n_epochs=epochs, lr=3e-5, class_weighted=True)
+                         n_epochs=epochs, lr=3e-5, class_weighted=True, beta=beta)
     train(*datasets, hp)
 
 

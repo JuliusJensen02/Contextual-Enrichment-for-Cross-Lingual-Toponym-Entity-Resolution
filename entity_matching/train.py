@@ -50,7 +50,8 @@ def train_deeper(test_set, combination, seed):
 
 
 def train_ditto(test_set, combination, seed):
-    """Fine-tuned on the train split; the decision threshold is chosen on the validation split (F-beta)."""
+    """Fine-tuned on the train split; the epoch and the decision threshold are chosen on the validation split
+    (F-beta)."""
     out = model_dir("ditto", test_set, combination, seed)
     if (out / "threshold.json").exists():
         return
@@ -64,9 +65,9 @@ def train_ditto(test_set, combination, seed):
     validation_pairs = load_pairs(test_set, combination, split="validation")
     if not (out / "model.pt").exists():
         train_model(train_pairs, validation_pairs, out, lm=DITTO_LM, max_len=DITTO_MAX_LEN,
-                    batch_size=DITTO_BATCH_SIZE, epochs=DITTO_EPOCHS, seed=seed)
+                    batch_size=DITTO_BATCH_SIZE, epochs=DITTO_EPOCHS, seed=seed, beta=BETA)
     if not (out / "model.pt").exists():
-        raise RuntimeError("Ditto saved no model: its validation F1 stayed 0 in every epoch")
+        raise RuntimeError("Ditto saved no model: its validation F-beta stayed 0 in every epoch")
 
     model = load_model(out / "model.pt", lm=DITTO_LM)
     probabilities = match_probabilities(model, validation_pairs, lm=DITTO_LM, max_len=DITTO_MAX_LEN)
