@@ -54,6 +54,29 @@ def test_features_combine_text_similarity_and_toponym_attributes(encoder):
     assert sorted(encoder.calls[0]) == sorted(set(encoder.calls[0]))
 
 
+def test_relation_fields_are_only_compared_with_the_same_field(monkeypatch):
+    vectors = {"Egypt": [0.0, 1.0], "Nubia": [1.0, 0.0], "Memphis": [1.0, 0.0], "Thebes": [0.6, 0.8]}
+    monkeypatch.setattr(deeper, "get_model", lambda: SimpleNamespace(
+        encode=lambda texts, **kwargs: np.asarray([vectors[text] for text in texts], dtype=np.float32)))
+    query = SimpleNamespace(id="q", title="", country="Egypt", capital="Memphis", neighbours="")
+    candidate = SimpleNamespace(id="c", title="", country="Egypt", capital="Thebes", neighbours="Nubia")
+
+    query_enc, candidate_enc = deeper.encode_records([query, candidate])
+
+    # country 1.0 and capital 0.6 average to 0.8; the candidate's neighbour Nubia is never compared with Memphis
+    assert deeper._similarity(query_enc["relational_geography"], candidate_enc["relational_geography"]) == pytest.approx(0.8)
+    no_shared_field = deeper.encode_records([SimpleNamespace(id="n", title="", country="", capital="", neighbours="Nubia")])[0]
+    assert np.isnan(deeper._similarity(query_enc["relational_geography"], no_shared_field["relational_geography"]))
+
+
+def test_descriptions_are_only_split_on_bars():
+    record = SimpleNamespace(description="Ancient city; capital of Egypt | Later a village", details="", described_by="",
+                             text_snippets="")
+
+    assert deeper._attribute_values(record, "description") == {
+        "description": ["Ancient city; capital of Egypt", "Later a village"]}
+
+
 def separable_data(seed=0, n=200):
     """Features where the first one tells matches apart; a third of the other values is missing."""
     rng = np.random.default_rng(seed)
