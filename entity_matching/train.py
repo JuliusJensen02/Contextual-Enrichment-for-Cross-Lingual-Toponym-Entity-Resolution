@@ -33,19 +33,21 @@ def train_bi_encoder(test_set, combination, seed):
 
 
 def train_deeper(test_set, combination, seed):
-    """Random forest on the train split; the decision threshold is chosen on the validation split (F-beta)."""
+    """Neural network on the train split; the epoch and the decision threshold are chosen on the validation split
+    (F-beta)."""
     out = model_dir("deeper", test_set, combination, seed)
-    if (out / "model.joblib").exists():
+    if (out / "model.pt").exists():
         return
     from entity_matching.methods.deeper.deeper import pair_features, save_classifier, train_classifier
     from entity_matching.metrics import tune_threshold
 
-    clf = train_classifier(load_pairs(test_set, combination, split="train"), seed=seed)
+    X_train, y_train = pair_features(load_pairs(test_set, combination, split="train"))
     X_val, y_val = pair_features(load_pairs(test_set, combination, split="validation"))
-    threshold, _ = tune_threshold(y_val, clf.predict_proba(X_val)[:, 1], BETA)
+    model, threshold = train_classifier(X_train, y_train, X_val, y_val,
+                                        lambda y, probabilities: tune_threshold(y, probabilities, BETA), seed)
 
     out.mkdir(parents=True, exist_ok=True)
-    save_classifier(clf, out / "model.joblib")
+    save_classifier(model, out / "model.pt")
     (out / "threshold.json").write_text(json.dumps({"threshold": threshold}, indent=2))
 
 

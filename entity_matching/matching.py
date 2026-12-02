@@ -18,7 +18,7 @@ def predict_deeper(pairs, test_set, combination, seed) -> set[tuple[str, str]]:
 
     folder = model_dir("deeper", test_set, combination, seed)
     X, _ = pair_features(pairs)
-    return _matches(pairs, load_classifier(folder / "model.joblib").predict_proba(X)[:, 1], _threshold(folder))
+    return _matches(pairs, load_classifier(folder / "model.pt").predict_proba(X), _threshold(folder))
 
 
 def predict_ditto(pairs, test_set, combination, seed) -> set[tuple[str, str]]:

@@ -39,8 +39,8 @@ def loaded_splits(monkeypatch, tmp_path):
     monkeypatch.setattr(bi_encoder, "tune", lambda *a, **k: {"clf": Classifier(), "threshold": 0.5, "params": {}})
 
     monkeypatch.setattr(deeper, "pair_features", lambda pairs: (X, Y))
-    monkeypatch.setattr(deeper, "train_classifier", lambda pairs, seed: Classifier())
-    monkeypatch.setattr(deeper, "save_classifier", lambda clf, path: path.write_text(""))
+    monkeypatch.setattr(deeper, "train_classifier", lambda *args: (Classifier(), 0.5))
+    monkeypatch.setattr(deeper, "save_classifier", lambda model, path: path.write_text(""))
 
     def train_model(train_pairs, validation_pairs, out_dir, **kwargs):
         out_dir.mkdir(parents=True, exist_ok=True)

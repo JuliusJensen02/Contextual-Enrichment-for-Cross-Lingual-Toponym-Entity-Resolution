@@ -21,7 +21,6 @@ anyascii                # titles in Latin letters for the letter-based title sco
 torch>=2.3
 transformers>=4.45,<5   # Ditto
 xgboost>=3.0            # bi-encoder
-joblib                  # DeepER models
 requests>=2.31.0        # LLM: llama
 openai>=1.40.0          # LLM: openai
 anthropic>=0.40.0       # LLM: anthropic
