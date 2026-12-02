@@ -9,8 +9,9 @@ A DeepER-style matcher (Ebraheem et al., 2018) for one query record and one cand
    their vectors.
 2. Each query/candidate pair becomes a feature vector: the cosine similarity per
    text attribute, the IPA similarity of the titles, the minimum distance between
-   the coordinates, and temporal overlap/gap. A feature is missing (NaN) when
-   either record lacks the attribute.
+   the coordinates, temporal overlap/gap, and the difference in log population
+   (population is a number, so it is not part of relational_geography's text). A
+   feature is missing (NaN) when either record lacks the attribute.
 3. A balanced random forest is trained on the labelled train split. Missing
    features are set to 0 and flagged with indicator columns.
 4. **The decision threshold is tuned on the validation split**: the threshold with

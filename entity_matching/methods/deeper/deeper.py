@@ -26,11 +26,11 @@ def get_model():
 
 # One text attribute per attribute category in entity_matching/data_preparation.py (title is always loaded),
 # built from the Record fields that category covers in each dataset. title_ipa (name_variants) is compared
-# phonetically, and the absolute_geography and temporal categories numerically, in compare().
+# phonetically, and the absolute_geography and temporal categories and population numerically, in compare().
 TEXT_FIELDS = {
     "title": ("title",),
     "name_variants": ("name_variants", "wiki_title"),
-    "relational_geography": ("country", "capital", "neighbours", "population"),
+    "relational_geography": ("country", "capital", "neighbours"),
     "classification": ("types", "instance_of_label"),
     "description": ("details", "described_by", "description", "text_snippets"),
 }
@@ -41,6 +41,7 @@ FEATURE_NAMES = (
     "geo_distance_km",
     "temporal_overlap",
     "temporal_gap_years",
+    "population_log_diff",
 )
 
 _SEPARATOR = re.compile(r"\s*[|;،]\s*")
@@ -74,6 +75,14 @@ def _temporal_range(record):
     return None
 
 
+def _population(record):
+    try:
+        population = float(getattr(record, "population", ""))
+    except ValueError:
+        return None
+    return population if population > 0 and math.isfinite(population) else None
+
+
 def encode_records(records) -> list[dict]:
     """Encode records with one batched LaBSE call. Missing attributes are left out."""
     texts = [{attr: _values(record, *fields) for attr, fields in TEXT_FIELDS.items()} for record in records]
@@ -93,6 +102,8 @@ def encode_records(records) -> list[dict]:
             enc["coordinates"] = points
         if (temporal := _temporal_range(record)) is not None:
             enc["temporal"] = temporal
+        if (population := _population(record)) is not None:
+            enc["population"] = population
         encoded.append(enc)
     return encoded
 
@@ -120,6 +131,10 @@ def compare(a, b) -> list[float]:
         features.extend([1.0 if low <= high else 0.0, max(0.0, low - high)])
     else:
         features.extend([np.nan, np.nan])
+    if "population" in a and "population" in b:
+        features.append(abs(math.log(a["population"]) - math.log(b["population"])))
+    else:
+        features.append(np.nan)
     return features
 
 

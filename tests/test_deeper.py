@@ -49,7 +49,8 @@ def test_features_combine_text_similarity_and_toponym_attributes(encoder):
     assert np.isnan(features[1])                          # name_variants missing
     assert features[2:4] == pytest.approx([1.0, 1.0])     # relational_geography, classification
     assert np.isnan(features[4])                          # description missing
-    assert features[5:] == pytest.approx([1.0, 0.0, 1.0, 0.0])
+    assert features[5:9] == pytest.approx([1.0, 0.0, 1.0, 0.0])
+    assert np.isnan(features[9])                          # no population
     assert len(encoder.calls) == 1                        # one batched call, each text once
     assert sorted(encoder.calls[0]) == sorted(set(encoder.calls[0]))
 

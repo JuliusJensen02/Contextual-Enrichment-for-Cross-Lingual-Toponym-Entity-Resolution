@@ -16,16 +16,21 @@ from entity_matching.metrics import tune_threshold
 MODEL_NAME = "sentence-transformers/LaBSE"
 _model = None
 
-# Text attribute -> the Record fields it is read from: every field of the matching attribute category.
+# Text attribute -> the Record fields it is read from: every text field of the matching attribute category.
+# population (relational geography) is a number, so it is compared numerically instead.
 TEXT_FIELDS = {
     "name": ("title",),
     "name_variants": ("name_variants", "wiki_title"),
     "ipa": ("title_ipa",),
-    "relational_geography": ("country", "capital", "neighbours", "population"),
+    "relational_geography": ("country", "capital", "neighbours"),
     "classification": ("types", "instance_of_label"),
     "description": ("description", "details", "text_snippets", "described_by"),
 }
-FEATURE_NAMES = [f"{attribute}_cos" for attribute in TEXT_FIELDS] + ["geo_km", "temporal_overlap", "temporal_gap_years"]
+# Attributes whose values are only compared with values of the same field (a capital with a capital, never with a
+# neighbour). The others compare across their fields, since datasets store the same kind of value in different fields.
+SAME_FIELD_ONLY = {"relational_geography"}
+FEATURE_NAMES = ([f"{attribute}_cos" for attribute in TEXT_FIELDS]
+                 + ["geo_km", "temporal_overlap", "temporal_gap_years", "population_log_diff"])
 
 # A cell can hold several values. Names, places and types are separated by | ; or ،, but descriptions are prose
 # that may contain ';', so they are only split on | (which separates the Trismegistos text snippets).
@@ -55,30 +60,32 @@ def get_model():
 # ------------------------------------------------------------------ features
 
 def encode_records(records) -> list[dict]:
-    """Per record: {attribute: matrix with one LaBSE vector per value}, its coordinates and its time range,
-    with one batched LaBSE call. Missing attributes are left out."""
+    """Per record: {attribute: (matrix with one LaBSE vector per value, the field of each value)}, its coordinates,
+    time range and population, with one batched LaBSE call. Missing attributes are left out."""
     values = [{attribute: _values(record, attribute) for attribute in TEXT_FIELDS} for record in records]
-    unique = sorted({value for record_values in values for texts in record_values.values() for value in texts})
+    unique = sorted({value for record_values in values for pairs in record_values.values() for _, value in pairs})
     vectors = dict(zip(unique, get_model().encode(unique, normalize_embeddings=True, batch_size=256))) if unique else {}
 
     encoded = []
     for record, record_values in zip(records, values):
-        enc = {attribute: np.stack([vectors[value] for value in texts])
-               for attribute, texts in record_values.items() if texts}
-        if record.coordinates:
-            enc["coordinates"] = record.coordinates
+        enc = {attribute: (np.stack([vectors[value] for _, value in pairs]), np.array([field for field, _ in pairs]))
+               for attribute, pairs in record_values.items() if pairs}
+        if points := _coordinates(record):
+            enc["coordinates"] = points
         if (temporal := _temporal_range(record)) is not None:
             enc["temporal"] = temporal
+        if (population := _population(record)) is not None:
+            enc["population"] = population
         encoded.append(enc)
     return encoded
 
 
 def compare(a: dict, b: dict) -> list[float]:
     """Feature vector of two encoded records, in FEATURE_NAMES order: per text attribute the cosine of the best
-    matching pair of values, the distance between the closest pair of points, and the temporal overlap and gap.
-    NaN when either record lacks the attribute."""
-    features = [float((a[attribute] @ b[attribute].T).max()) if attribute in a and attribute in b else np.nan
-                for attribute in TEXT_FIELDS]
+    matching pair of values, the distance between the closest pair of points, the temporal overlap and gap, and the
+    difference in log population. NaN when either record lacks the attribute."""
+    features = [_best_cosine(a[attribute], b[attribute], attribute in SAME_FIELD_ONLY)
+                if attribute in a and attribute in b else np.nan for attribute in TEXT_FIELDS]
     if "coordinates" in a and "coordinates" in b:
         features.append(min(haversine_km(p, q) for p in a["coordinates"] for q in b["coordinates"]))
     else:
@@ -89,7 +96,21 @@ def compare(a: dict, b: dict) -> list[float]:
         features.extend([1.0 if low <= high else 0.0, max(0.0, low - high)])
     else:
         features.extend([np.nan, np.nan])
+    if "population" in a and "population" in b:
+        features.append(abs(math.log(a["population"]) - math.log(b["population"])))
+    else:
+        features.append(np.nan)
     return features
+
+
+def _best_cosine(a, b, same_field_only: bool) -> float:
+    """The highest cosine between a value of a and a value of b; NaN when same_field_only and no field is shared."""
+    (vectors_a, fields_a), (vectors_b, fields_b) = a, b
+    cosines = vectors_a @ vectors_b.T
+    if same_field_only:
+        cosines = np.where(fields_a[:, None] == fields_b[None, :], cosines, -np.inf)
+    best = cosines.max()
+    return float(best) if np.isfinite(best) else np.nan
 
 
 def pair_features(pairs) -> tuple[np.ndarray, np.ndarray]:
@@ -117,11 +138,25 @@ def haversine_km(p, q) -> float:
     return 2 * 6371.0088 * math.asin(min(1.0, math.sqrt(a)))
 
 
-def _values(record, attribute) -> list[str]:
-    """The distinct values of the attribute's fields, each multi-value cell split into its values."""
+def _values(record, attribute) -> list[tuple[str, str]]:
+    """The distinct (field, value) pairs of the attribute's fields, each multi-value cell split into its values."""
     separator = _DESCRIPTION_SEPARATOR if attribute == "description" else _SEPARATOR
-    values = (value for field in TEXT_FIELDS[attribute] for value in separator.split(getattr(record, field).strip()))
-    return list(dict.fromkeys(value for value in values if value))
+    pairs = ((field, value) for field in TEXT_FIELDS[attribute]
+             for value in separator.split(getattr(record, field).strip()))
+    return list(dict.fromkeys((field, value) for field, value in pairs if value))
+
+
+def _coordinates(record) -> list[tuple[float, float]]:
+    """The record's valid points; a value such as "nan" would otherwise give a distance of half the globe."""
+    return [(lat, lon) for lat, lon in record.coordinates if -90 <= lat <= 90 and -180 <= lon <= 180]
+
+
+def _population(record):
+    try:
+        population = float(record.population)
+    except ValueError:
+        return None
+    return population if population > 0 and math.isfinite(population) else None
 
 
 def _temporal_range(record):
