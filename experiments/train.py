@@ -53,6 +53,30 @@ def train_bi_encoder(test_set, combination, seed):
     (out / "threshold.json").write_text(json.dumps({"threshold": best["threshold"], "params": best["params"]}, indent=2))
 
 
+# ------------------------------------------------------------------ DeepER
+
+def train_deeper(test_set, combination, seed):
+    """Neural network on the train split; the epoch and the decision threshold are chosen on the validation split
+    (F-beta)."""
+    out = MODELS_DIR / "deeper" / run_name(test_set, combination, seed)
+    if (out / "model.pt").exists():
+        return
+    from Methods.bi_encoder.tune_gradientboost import f_beta, tune_threshold
+    from Methods.deepER.deeper import pair_features, save_classifier, train_classifier
+
+    def select(y, probabilities):
+        threshold = tune_threshold(y, probabilities, BETA)
+        return threshold, f_beta(y, (probabilities >= threshold).astype(int), BETA)[2]
+
+    X_tr, y_tr = pair_features(load_pairs(test_set, attribute_categories=combination, dataset_type="train"))
+    X_va, y_va = pair_features(load_pairs(test_set, attribute_categories=combination, dataset_type="validation"))
+    model, threshold = train_classifier(X_tr, y_tr, X_va, y_va, select, seed)
+
+    out.mkdir(parents=True, exist_ok=True)
+    save_classifier(model, out / "model.pt")
+    (out / "threshold.json").write_text(json.dumps({"threshold": threshold}, indent=2))
+
+
 # ------------------------------------------------------------------ Ditto
 
 def write_ditto_split(pairs, path):
@@ -101,7 +125,7 @@ def train_ditto(test_set, combination, seed):
 
 # ------------------------------------------------------------------ main
 
-TRAINERS = {"bi_encoder": train_bi_encoder, "ditto": train_ditto}
+TRAINERS = {"bi_encoder": train_bi_encoder, "deeper": train_deeper, "ditto": train_ditto}
 
 
 def main():

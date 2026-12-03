@@ -250,18 +250,9 @@ def test_call_matching_methods_requires_classifier(pair):
 
 
 def test_call_matching_methods_runs_deeper(monkeypatch, pair):
-    thresholds = []
-    prepared_pairs = []
     monkeypatch.setattr(
-        "experiments.matching.match_with_deeper",
-        lambda classifier, query, candidate, threshold: (
-            thresholds.append(threshold)
-            or {"match": candidate.id == "y1", "probability": 0.8}
-        ),
-    )
-    monkeypatch.setattr(
-        "Methods.deepER.deeper.get_default_extractor",
-        lambda: SimpleNamespace(prepare_pairs=lambda pairs: prepared_pairs.extend(pairs)),
+        "Methods.deepER.deeper.match_probabilities",
+        lambda classifier, query, candidates: [0.8, 0.6],
     )
 
     results = call_matching_methods(
@@ -271,11 +262,9 @@ def test_call_matching_methods_runs_deeper(monkeypatch, pair):
         deeper_threshold=0.73,
     )
 
-    assert thresholds == [0.73, 0.73]
-    assert prepared_pairs == [pair]
     assert results["deeper"][0] == [
-        {"match": True, "probability": 0.8, "candidate": "y1"},
-        {"match": False, "probability": 0.8, "candidate": "y2"},
+        {"candidate": "y1", "match": True, "probability": 0.8},
+        {"candidate": "y2", "match": False, "probability": 0.6},
     ]
 
 

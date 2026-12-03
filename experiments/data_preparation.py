@@ -5,6 +5,7 @@ one row per query-candidate with columns source_dataset, source_id, target_datas
 fills in the full records from datasets/02_minimized_datasets, and keeps only the requested attribute
 categories. Full records are cached per dataset, so changing the categories between experiments is cheap.
 """
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple, Optional
@@ -44,6 +45,10 @@ DATASET_CATEGORIES = {
 }
 AVAILABLE_CATEGORIES = {"name_variants", "absolute", "relation", "temporal", "classification", "description"}
 
+# Language tags such as "Κόλχοι@grc" (Pleiades) and "Innsbruck@de" (Kima), at the end of each name in a cell.
+_LANGUAGE_TAG = re.compile(r"@[A-Za-z-]+(?=\s*(?:[|;،]|$))")
+_NAME_FIELDS = ("title", "name_variants", "wiki_title")
+
 
 class Pair(NamedTuple):
     """A query record and its candidates; `labels[i]` is True when `candidates[i]` is a golden link."""
@@ -54,9 +59,12 @@ class Pair(NamedTuple):
 
 @lru_cache(maxsize=16)
 def _load_records(dataset: DatasetName) -> dict[str, Record]:
-    """All records of a dataset with all their fields, by id."""
+    """All records of a dataset with all their fields, by id. Language tags are removed from the names."""
     path = DATASETS_ROOT / "02_minimized_datasets" / dataset.folder / dataset.file
     rows = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    for field in _NAME_FIELDS:
+        if field in rows:
+            rows[field] = rows[field].str.replace(_LANGUAGE_TAG, "", regex=True)
     records = (Record.from_row(dataset, row) for row in rows.to_dict("records"))
     return {record.id: record for record in records}
 
