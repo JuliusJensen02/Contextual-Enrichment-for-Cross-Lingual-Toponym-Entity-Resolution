@@ -32,7 +32,7 @@ from data_loader.candidates import candidates_path
 from data_loader.loader import DATASETS_DIR
 
 GEO_THRESHOLDS = [1, 5, 10, 25, 50, 75, 100, 150, 200, 500]  # km, tried by --experiments-geo
-GEO_THRESHOLD = 50  # km, chosen from results/geo_experiments.csv; the string experiments start from it
+GEO_THRESHOLD = 100  # km, the threshold the string experiments and --export start from (see results/geo_experiments.csv)
 
 # The settings tried for every method. The string filter gets one for the title and one for the
 # phonetic title: every combination of two of them is tried.
