@@ -1,9 +1,9 @@
-"""scripts/minimize_datasets.py: mapping the source datasets to the minimized schema."""
+"""dataset_preparation/minimize_datasets.py: mapping the source datasets to the minimized schema."""
 import csv
 
 import pytest
 
-from scripts.minimize_datasets import OUTPUT_DIR, OUTPUT_FIELDS, SOURCES, combine, generate_file, transform
+from dataset_preparation.minimize_datasets import OUTPUT_DIR, OUTPUT_FIELDS, SOURCES, combine, generate_file, transform
 
 
 def test_mehdie_multi_values_use_the_minimized_separator():

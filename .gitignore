@@ -1,22 +1,18 @@
 .idea
+.vscode
 .venv
 .env
-placename_master.csv
 __pycache__/
-*.pyc
-.pytest_cache/
-candidate_generation/results/rerun/cache/
-candidate_generation/results/rerun/logs/
-candidate_generation/results/rerun/status.*
-datasets/ditto/
-Methods/ditto/checkpoints/
 *.py[cod]
-.vscode
+.pytest_cache/
+
+# entity matching: trained models (results/results.csv is committed)
+entity_matching/models/
 
 # candidate generation experiments: caches, logs and run state (the results themselves are committed)
 candidate_generation/results/rerun/cache/
 candidate_generation/results/rerun/logs/
-candidate_generation/results/rerun/status.json
+candidate_generation/results/rerun/status.*
 candidate_generation/results/rerun/*.log
 
 # candidate generation: LaBSE embedding cache of run.py

@@ -1,7 +1,4 @@
-import numpy as np
-
-from candidate_generation.methods.method import Method
-from candidate_generation.methods.nearest import k_nearest
+from base import KNNMethod
 
 
 class LMKNNSearch(Method):

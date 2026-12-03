@@ -24,7 +24,6 @@ class CandidateSet:
         self.target = target
         self.candidates = candidates
         self.links = set(links)
-        self.amount_of_candidates = sum(len(c) for c in candidates.values())
 
     def __iter__(self):
         for source_id, target_ids in self.candidates.items():
