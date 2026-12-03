@@ -1,43 +1,40 @@
 import math
-from collections import defaultdict
-from itertools import combinations, product
+from functools import lru_cache
+from itertools import combinations
 
-from candidate_generation.methods.base import BlockingMethod
+from candidate_generation.methods.method import Method
 
 
-class QGrams(BlockingMethod):
-    """Extended Q-Grams Blocking (key-based). A name's q-grams are its q-letter pieces
-    ("antakya" -> ant, nta, tak, aky, kya). Its keys are every in-order combination of at
-    least a share `t` of them; names that share a key become candidates.
-    max_keys caps the keys per name; max_comparisons skips blocks bigger than that."""
+class QGrams(Method):
+    """Extended Q-Grams Blocking. A name's q-grams are its q-letter pieces ("antakya" -> ant,
+    nta, tak, aky, kya). Its keys are every in-order combination of at least a share `t` of
+    them. A target is kept if it shares a key with the source. max_keys caps the keys per name.
+    Score: the share of q-grams the two names have in common (shared / q-grams of the longer name)."""
 
-    name = "Q_grams"
-
-    def __init__(self, q=3, t=0.6, max_keys=500, max_comparisons=None):
+    def __init__(self, q=3, t=0.6, max_keys=500):
         self.q = q
         self.t = t
         self.max_keys = max_keys
-        self.max_comparisons = max_comparisons
+        self.keys = lru_cache(maxsize=None)(self.keys)  # a name's keys are computed once
 
-    def candidates(self, source: dict, target: dict) -> set:
-        blocks = defaultdict(lambda: (set(), set()))
-        for side, names in enumerate((source, target)):
-            for name_id, name in names.items():
-                for key in self._keys(name):
-                    blocks[key][side].add(name_id)
-        pairs = set()
-        for a, b in blocks.values():
-            if a and b and (self.max_comparisons is None or len(a) * len(b) <= self.max_comparisons):
-                pairs.update(product(a, b))
-        return pairs
+    def candidates(self, source: str, targets: list[tuple[str, str]]) -> list[tuple[str, float]]:
+        source_keys = self.keys(source)
+        return [(target_id, self.score(source, target)) for target_id, target in targets
+                if source_keys & self.keys(target)]
 
-    def _keys(self, name) -> set:
+    def score(self, source: str, target: str) -> float:
+        source_grams, target_grams = set(self.grams(source)), set(self.grams(target))
+        return len(source_grams & target_grams) / max(len(source_grams), len(target_grams))
+
+    def grams(self, name: str) -> list[str]:
         name = name.replace(" ", "_")
-        grams = [name[i:i + self.q] for i in range(len(name) - self.q + 1)] or [name]
-        # Join every in-order combination of at least `least` q-grams. Raise `least` until a name
-        # produces at most ~max_keys keys (long names would explode otherwise).
+        return [name[i:i + self.q] for i in range(len(name) - self.q + 1)] or [name]
+
+    def keys(self, name: str) -> frozenset[str]:
+        grams = self.grams(name)
+        # at least `least` q-grams per key; raised until a name gives at most max_keys keys
         total = len(grams)
         least = max(1, math.floor(total * self.t))
         while least < total and sum(math.comb(total, j) for j in range(least, total + 1)) > self.max_keys:
             least += 1
-        return {"".join(c) for j in range(least, total + 1) for c in combinations(grams, j)}
+        return frozenset("".join(c) for j in range(least, total + 1) for c in combinations(grams, j))

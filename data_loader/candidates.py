@@ -10,7 +10,7 @@ def candidates_path(root: Path, source: DatasetName, target: DatasetName) -> Pat
 
 
 class CandidateSet:
-    """The candidates between two datasets (written by candidate_generation/export_candidates.py).
+    """The candidates between two datasets (written by `python -m candidate_generation.main --export`).
 
         kima_yaqut = TestSetLoader().load_candidates(TestSetName.MEHDIE)[0]
         kima_yaqut.candidates["138113"]              # ["4521", ...]  target ids, best score first

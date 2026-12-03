@@ -7,24 +7,44 @@
 
 # Shared
 numpy
+# GPU: install torch for your GPU BEFORE the line above, otherwise pip keeps or installs the CPU build.
+#   NVIDIA (RTX 50xx needs CUDA 12.8+; driver must support the CUDA version):
+#     pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu132
+#   AMD: see Methods/ditto/USING_OUR_DATA.md
+#   Check: python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+
+# Data handling (data_loader/, scripts/)
+numpy
 pandas
 scikit-learn
 sentence-transformers   # LaBSE (pulls in torch)
 
-# Candidate generation
-datasketch              # MinHash_LSH
-scipy                   # sparse score matrices in the experiments
-rapidfuzz               # edit distance and Jaro-Winkler scores in the experiments
-anyascii                # titles in Latin letters for the letter-based title scores in the experiments
+networkx                # scripts/create_train_validation_test_sets.py: entities from the ground truth links
 
-# Entity matching
-torch>=2.3
-transformers>=4.45,<5   # Ditto
-xgboost>=3.0            # bi-encoder
-requests>=2.31.0        # LLM: llama
-openai>=1.40.0          # LLM: openai
-anthropic>=0.40.0       # LLM: anthropic
-python-dotenv>=1.0.0    # LLM settings from .env
+# Candidate generation (candidate_generation/)
+scikit-learn            # TfidfKNN, LMKNNSearch
+datasketch              # MinHashLSH
+scipy                   # sparse score matrices
+rapidfuzz               # edit score
+sentence-transformers   # LMKNNSearch (pulls in torch)
+anyascii                # StringFilter: titles in Latin letters
 
-# Tests: python -m pytest
+torch>=2.3              # Ditto native AMP, LaBSE; see the GPU note at the top
+xgboost>=3.0            # bi-encoder classifier (Methods/bi_encoder/)
+
+# Tests (tests/): python -m pytest
 pytest
+
+requests>=2.31.0 #To make LLAMA API calls
+openai>=1.40.0 #To make OPENAI API calls
+anthropic>=0.40.0 #To make Anthropic API calls
+python-dotenv>=1.0.0
+
+
+# Ditto (Deep Entity Matching)
+transformers>=4.45,<5
+jsonlines>=4.0
+tensorboardX>=2.6
+tqdm>=4.66
+nltk                    # ditto_light/summarize.py
+spacy                   # ditto_light/knowledge.py

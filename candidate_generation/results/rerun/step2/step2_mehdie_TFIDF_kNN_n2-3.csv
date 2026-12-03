@@ -1,5 +1,0 @@
-testset,pair,method,params,input,max_km,truth,PC,PQ,RR,candidates,seconds
-mehdie,Kima-Yaqut,TFIDF_kNN,k=1,ipa,100,95,0.6,0.002,0.999877,28117,91.86
-mehdie,Kima-Yaqut,TFIDF_kNN,k=3,ipa,100,95,0.7158,0.0009,0.999653,79082,99.31
-mehdie,Kima-Yaqut,TFIDF_kNN,k=5,ipa,100,95,0.7895,0.0006,0.999438,128142,109.32
-mehdie,Kima-Yaqut,TFIDF_kNN,k=10,ipa,100,95,0.8421,0.0003,0.998916,247303,106.5

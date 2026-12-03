@@ -1,32 +1,35 @@
-from candidate_generation.methods.base import KNNMethod
+from base import KNNMethod
 
 
-class LMKNNSearch(KNNMethod):
-    """Neural kNN. Embeds every name with a multilingual language model (LaBSE, BERT-based) and
-    pairs each name with its k most similar names on the other side, in both directions. The
-    only method that compares meaning rather than letters, so it works across scripts.
-    Needs sentence-transformers."""
+class LMKNNSearch(Method):
+    """Embeds every name with a multilingual language model (LaBSE) and keeps the source's k most
+    similar targets. Compares meaning rather than letters, so it works across scripts.
+    Score: the cosine similarity of the two embeddings."""
 
-    name = "LM_kNN_search"
-    raw_names = True  # the model wants the names as written
+    # Shared by every LMKNNSearch in the process: the model is loaded once (it takes ~2 GB on the
+    # GPU) and every name is embedded once.
+    encoders = {}    # model -> the loaded model
+    embeddings = {}  # (model, name) -> its embedding
 
-    # Shared by all instances, so that trying several k embeds every list of names only once:
-    _encoders = {}    # model name -> loaded model
-    _embeddings = {}  # (model name, names) -> their embeddings
-
-    def __init__(self, model="sentence-transformers/LaBSE", k=3):
-        super().__init__(k)
+    def __init__(self, k=3, model="sentence-transformers/LaBSE"):
+        self.k = k
         self.model = model
 
-    def vectorize(self, source_names: list, target_names: list) -> tuple:
-        return self._embed(source_names), self._embed(target_names)
+    def candidates(self, source: str, targets: list[tuple[str, str]]) -> list[tuple[str, float]]:
+        if not targets:
+            return []
+        self.embed([source] + [name for _, name in targets])
+        target_ids = [target_id for target_id, _ in targets]
+        target_vectors = np.array([self.embeddings[self.model, name] for _, name in targets])
+        return k_nearest(self.embeddings[self.model, source], target_vectors, target_ids, self.k)
 
-    def _embed(self, names: list):
-        key = (self.model, tuple(names))
-        if key not in self._embeddings:
-            if self.model not in self._encoders:
-                from sentence_transformers import SentenceTransformer
-                self._encoders[self.model] = SentenceTransformer(self.model)
-            self._embeddings[key] = self._encoders[self.model].encode(
-                names, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
-        return self._embeddings[key]
+    def embed(self, names: list[str]):
+        """Embeds the names that have no embedding yet, all at once."""
+        new = list(dict.fromkeys(name for name in names if (self.model, name) not in self.embeddings))
+        if not new:
+            return
+        if self.model not in self.encoders:
+            from sentence_transformers import SentenceTransformer  # slow to import: only when used
+            self.encoders[self.model] = SentenceTransformer(self.model)
+        for name, vector in zip(new, self.encoders[self.model].encode(new, normalize_embeddings=True)):
+            self.embeddings[self.model, name] = vector
