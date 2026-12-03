@@ -1,46 +1,38 @@
-from collections import defaultdict
+from rapidfuzz.distance import Levenshtein
 
-from base import BlockingMethod
+from candidate_generation.methods.method import Method
 
 
-class PassJoin(BlockingMethod):
-    """Pairs names that MAY be within `tau` edits (insert/delete/substitute a letter) of each
-    other (Levenshtein). Pigeonhole trick: cut a name into tau+1 pieces; tau edits can break at
-    most tau of them, so a close enough name must contain at least one piece unchanged, near the
-    same position. Never misses a pair within tau edits, but may keep some that aren't."""
-
-    name = "PassJoin"
+class PassJoin(Method):
+    """Keeps targets that may be within `tau` edits of the source (insert, delete or substitute a
+    letter). The target is cut into tau + 1 pieces; tau edits can break at most tau of them, so
+    a close enough source contains at least one piece unchanged, near the same position. Never
+    misses a pair within tau edits, but may keep some that are not.
+    Score: the edit distance scaled to 0-1 (1 = identical)."""
 
     def __init__(self, tau=1):
         self.tau = tau
 
-    def candidates(self, source: dict, target: dict) -> set:
-        tau, parts = self.tau, self.tau + 1
+    def candidates(self, source: str, targets: list[tuple[str, str]]) -> list[tuple[str, float]]:
+        return [(target_id, Levenshtein.normalized_similarity(source, target)) for target_id, target in targets
+                if self.may_be_close(source, target)]
 
-        index = defaultdict(set)      # (name length, piece number, piece text) -> target names
-        by_length = defaultdict(set)  # name length -> target names
-        for name_id, name in target.items():
-            by_length[len(name)].add(name_id)
-            if len(name) >= parts:
-                for i, (start, length) in enumerate(self._pieces(len(name), parts)):
-                    index[len(name), i, name[start:start + length]].add(name_id)
-
-        pairs = set()
-        for name_id, name in source.items():
-            for L in range(max(0, len(name) - tau), len(name) + tau + 1):  # lengths within tau
-                if L < parts or len(name) < parts:  # too short to cut into pieces: keep them all
-                    matches = by_length.get(L, set())
-                else:
-                    matches = set()
-                    for i, (start, length) in enumerate(self._pieces(L, parts)):
-                        for pos in range(max(0, start - tau), min(len(name) - length, start + tau) + 1):
-                            matches |= index.get((L, i, name[pos:pos + length]), set())
-                pairs.update((name_id, match) for match in matches)
-        return pairs
+    def may_be_close(self, source: str, target: str) -> bool:
+        parts = self.tau + 1
+        if abs(len(source) - len(target)) > self.tau:
+            return False
+        if len(source) < parts or len(target) < parts:  # too short to cut into pieces: keep
+            return True
+        for start, length in self.pieces(len(target), parts):
+            piece = target[start:start + length]
+            for pos in range(max(0, start - self.tau), min(len(source) - length, start + self.tau) + 1):
+                if source[pos:pos + length] == piece:
+                    return True
+        return False
 
     @staticmethod
-    def _pieces(length, parts) -> list:
+    def pieces(length: int, parts: int) -> list[tuple[int, int]]:
         """Cut a string of `length` into `parts` near-equal pieces: [(start, piece length), ...]."""
         base, extra = divmod(length, parts)
-        lengths = [base + (i >= parts - extra) for i in range(parts)]  # the last `extra` get +1
+        lengths = [base + (i >= parts - extra) for i in range(parts)]  # the last `extra` get one more
         return [(sum(lengths[:i]), lengths[i]) for i in range(parts)]

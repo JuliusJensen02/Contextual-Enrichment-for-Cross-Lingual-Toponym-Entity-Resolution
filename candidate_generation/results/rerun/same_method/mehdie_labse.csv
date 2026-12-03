@@ -1,5 +1,0 @@
-testset,method,k,truth,found,PC,candidates,possible,RR,seconds
-mehdie,LM_kNN_search,1,95,51,0.5368,28169,228079264,0.999876,1336.4
-mehdie,LM_kNN_search,3,95,66,0.6947,79731,228079264,0.99965,1336.4
-mehdie,LM_kNN_search,5,95,72,0.7579,130185,228079264,0.999429,1336.4
-mehdie,LM_kNN_search,10,95,77,0.8105,254038,228079264,0.998886,1336.4

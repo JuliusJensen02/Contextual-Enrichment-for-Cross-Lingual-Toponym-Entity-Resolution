@@ -1,7 +1,7 @@
-"""candidate_generation/pipeline.py: geo filter, phonetic and string score side by side, merged top k."""
+"""candidate_generation/pipeline.py and geo_filter.py: geo filter, scores side by side, merged top k."""
 import numpy as np
 
-import pipeline
+from candidate_generation import geo_filter, pipeline
 from data_loader import DatasetName
 
 KIMA, YAQUT = DatasetName.KIMA, DatasetName.YAQUT
@@ -102,14 +102,51 @@ def test_all_pairs_is_keyed_by_dataset_pair(dataset_factory):
     assert results[(KIMA, YAQUT)] == {("a", "a2"), ("b", "b2")}
 
 
-def test_pipeline_distances_match_the_candidate_generator(dataset_factory):
-    import candidate_generator
-
+def test_geofilter_distance_copenhagen_paris(dataset_factory):
     source = dataset_factory(KIMA, [record("a", "alpha", "alfa", COPENHAGEN), record("b", "beta", "beta")])
     target = dataset_factory(YAQUT, [record("c", "gamma", "gama", PARIS)])
+    points_a, points_b = geo_filter.points(source), geofilter.points(target)
 
-    ours = pipeline._distances(pipeline._points(source), pipeline._points(target))
-    theirs = candidate_generator._distances(candidate_generator._points(source, source.ids),
-                                            candidate_generator._points(target, target.ids))
+    km = geo_filter.distances(points_a, points_b)
 
-    assert np.allclose(ours, theirs, equal_nan=True)
+    assert abs(km[0, 0] - 1028) < 5                      # about 1,028 km
+    assert np.isnan(km[1, 0])                            # no coordinates: no distance
+    assert not geo_filter.too_far(points_a, points_b, 100)[1, 0]  # and never ruled out
+
+
+def test_every_letter_method_finds_the_obvious_match(dataset_factory):
+    source = dataset_factory(KIMA, [record("a", "alpha", "alfa"), record("b", "beta", "beta")])
+    target = dataset_factory(YAQUT, [record("a2", "alpha", "alfa"), record("b2", "beta", "beta")])
+
+    for method in ("jaccard", "tfidf", "qgram", "edit"):
+        assert pipeline.CandidatePipeline([source, target], k=1, method=method).generate() == {("a", "a2"), ("b", "b2")}
+
+
+def test_inputs_choose_what_is_scored(dataset_factory):
+    source = dataset_factory(KIMA, [record("a", "alpha", "beta")])
+    target = dataset_factory(YAQUT, [record("same_title", "alpha", "zzzz"), record("same_sound", "kkkk", "beta")])
+
+    assert pipeline.CandidatePipeline([source, target], k=2, inputs=("ipa",)).generate() == {("a", "same_sound")}
+    assert pipeline.CandidatePipeline([source, target], k=2, inputs=("latin",)).generate() == {("a", "same_title")}
+
+
+def test_one_ranking_gives_the_candidates_of_every_smaller_k(dataset_factory):
+    rng = np.random.default_rng(2)
+    words = ["alfa", "beta", "gama", "delta", "alba", "meta", "betar", "gamal"]
+
+    def random_dataset(name, n):
+        return dataset_factory(name, [record(f"{name.label}{i}", words[rng.integers(len(words))],
+                                             words[rng.integers(len(words))]) for i in range(n)])
+
+    source, target = random_dataset(KIMA, 17), random_dataset(YAQUT, 13)
+    ranking = pipeline.CandidatePipeline([source, target], method="tfidf").ranking(source, target, 6)
+    for k in (1, 2, 4, 6):
+        direct = pipeline.CandidatePipeline([source, target], k=k, method="tfidf").generate()
+        assert len(ranking.pairs(k)[0]) == len(direct)  # ties may be broken differently
+
+
+def test_no_geo_filter_keeps_far_pairs(dataset_factory):
+    source = dataset_factory(KIMA, [record("a", "alpha", "alfa", COPENHAGEN)])
+    target = dataset_factory(YAQUT, [record("far", "alpha", "alfa", PARIS)])
+
+    assert pipeline.CandidatePipeline([source, target], max_km=None).generate() == {("a", "far")}

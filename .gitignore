@@ -18,3 +18,7 @@ candidate_generation/results/rerun/cache/
 candidate_generation/results/rerun/logs/
 candidate_generation/results/rerun/status.json
 candidate_generation/results/rerun/*.log
+
+# candidate generation: LaBSE embedding cache of run.py
+candidate_generation/results/cache/
+*.egg-info/

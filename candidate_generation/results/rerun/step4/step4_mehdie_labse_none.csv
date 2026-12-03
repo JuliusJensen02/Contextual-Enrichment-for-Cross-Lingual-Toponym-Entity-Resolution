@@ -1,5 +1,0 @@
-testset,title_method,phonetic_method,title_weight,k,min_score,truth,found,PC,candidates,seconds
-mehdie,labse,none,1.0,1,,95,43,0.4526,28139,12.6
-mehdie,labse,none,1.0,3,,95,54,0.5684,79772,12.6
-mehdie,labse,none,1.0,5,,95,57,0.6,130162,12.6
-mehdie,labse,none,1.0,10,,95,61,0.6421,254646,12.6

@@ -1,2 +1,0 @@
-testset,pair,method,params,input,max_km,truth,PC,PQ,RR,candidates,seconds
-mehdie,Kima-Yaqut,Q_grams,"q=4,t=0.4",ipa,100,95,0.6316,0.0028,0.999905,21758,7.32

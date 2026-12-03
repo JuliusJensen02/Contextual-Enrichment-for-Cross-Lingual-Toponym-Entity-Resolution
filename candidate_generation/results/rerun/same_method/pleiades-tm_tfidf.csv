@@ -1,5 +1,0 @@
-testset,method,k,truth,found,PC,candidates,possible,RR,seconds
-pleiades-tm,TFIDF_kNN,1,65,54,0.8308,4157,2094525,0.998015,1.7
-pleiades-tm,TFIDF_kNN,3,65,55,0.8462,10603,2094525,0.994938,1.7
-pleiades-tm,TFIDF_kNN,5,65,56,0.8615,16803,2094525,0.991978,1.7
-pleiades-tm,TFIDF_kNN,10,65,57,0.8769,32083,2094525,0.984682,1.7

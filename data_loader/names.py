@@ -28,7 +28,7 @@ class TestSetName(Enum):
 
     __test__ = False  # not a pytest test class, despite the name
 
-    MEHDIE = ((DatasetName.KIMA, DatasetName.YAQUT, DatasetName.THURAYYA), "MEHDIE/em_internal.csv")
+    MEHDIE = ((DatasetName.KIMA, DatasetName.YAQUT), "MEHDIE/em_internal.csv")  # al-Thurayya is not used
     PLEIADES_TRISMEGISTOS = ((DatasetName.PLEIADES, DatasetName.TRISMEGISTOS), "Pleades_Trismegistos/em.tsv")
     WIKIDATA_ZH_RU = ((DatasetName.WIKIDATA_ZH, DatasetName.WIKIDATA_RU), "Wikidata-zh-ru/em.tsv")
 

@@ -1,5 +1,0 @@
-testset,method,k,truth,found,PC,candidates,possible,RR,seconds
-pleiades-tm,MinHash_LSH,1,65,54,0.8308,4169,2094525,0.99801,2.8
-pleiades-tm,MinHash_LSH,3,65,57,0.8769,10802,2094525,0.994843,2.8
-pleiades-tm,MinHash_LSH,5,65,58,0.8923,17351,2094525,0.991716,2.8
-pleiades-tm,MinHash_LSH,10,65,59,0.9077,33230,2094525,0.984135,2.8

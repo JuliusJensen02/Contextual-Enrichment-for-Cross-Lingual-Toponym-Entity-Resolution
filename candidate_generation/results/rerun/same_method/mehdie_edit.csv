@@ -1,5 +1,0 @@
-testset,method,k,truth,found,PC,candidates,possible,RR,seconds
-mehdie,PassJoin,1,95,63,0.6632,28282,228079264,0.999876,126.1
-mehdie,PassJoin,3,95,79,0.8316,78971,228079264,0.999654,126.1
-mehdie,PassJoin,5,95,81,0.8526,128257,228079264,0.999438,126.1
-mehdie,PassJoin,10,95,85,0.8947,247832,228079264,0.998913,126.1

@@ -1,0 +1,24 @@
+# Makes the folders of the repo importable Python packages (data_loader, candidate_generation,
+# experiments, Methods), so no code needs sys.path tricks. Install once, in the venv:
+#
+#   pip install -r requirements.txt
+#   pip install -e .
+#
+# Then run modules from anywhere, e.g. python -m candidate_generation.run
+# Dependencies stay in requirements.txt (see the GPU note there).
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toponym-entity-resolution"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["data_loader*", "candidate_generation*", "experiments*", "Methods*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

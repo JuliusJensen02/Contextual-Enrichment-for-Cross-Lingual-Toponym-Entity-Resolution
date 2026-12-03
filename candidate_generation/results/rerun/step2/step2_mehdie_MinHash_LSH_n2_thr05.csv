@@ -1,2 +1,0 @@
-testset,pair,method,params,input,max_km,truth,PC,PQ,RR,candidates,seconds
-mehdie,Kima-Yaqut,MinHash_LSH,"n=2,thr=0.5",ipa,100,95,0.6421,0.0012,0.999785,49104,10.33

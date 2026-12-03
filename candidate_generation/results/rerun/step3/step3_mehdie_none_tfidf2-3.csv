@@ -1,5 +1,0 @@
-testset,title_method,phonetic_method,title_weight,k,min_score,truth,found,PC,candidates,seconds
-mehdie,none,tfidf:2-3,0.0,1,,95,58,0.6105,28115,17.3
-mehdie,none,tfidf:2-3,0.0,3,,95,69,0.7263,79078,17.3
-mehdie,none,tfidf:2-3,0.0,5,,95,75,0.7895,128147,17.3
-mehdie,none,tfidf:2-3,0.0,10,,95,80,0.8421,247302,17.3

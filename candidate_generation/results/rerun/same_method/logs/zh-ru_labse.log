@@ -1,7 +1,0 @@
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2675.68it/s]
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Wikidata_zh-Wikidata_ru done after 1021 s
-LM_kNN_search  k=1   PC 0.591  RR 0.99979  |C| 19,432
-LM_kNN_search  k=3   PC 0.711  RR 0.99940  |C| 56,463
-LM_kNN_search  k=5   PC 0.769  RR 0.99900  |C| 93,253
-LM_kNN_search  k=10  PC 0.837  RR 0.99806  |C| 181,423

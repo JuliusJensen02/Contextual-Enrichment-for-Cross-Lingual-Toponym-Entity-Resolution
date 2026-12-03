@@ -1,5 +1,0 @@
-Wikidata_zh-Wikidata_ru done after 47 s
-MinHash_LSH    k=1   PC 0.451  RR 0.99979  |C| 19,802
-MinHash_LSH    k=3   PC 0.552  RR 0.99947  |C| 49,284
-MinHash_LSH    k=5   PC 0.601  RR 0.99916  |C| 78,876
-MinHash_LSH    k=10  PC 0.663  RR 0.99840  |C| 149,474

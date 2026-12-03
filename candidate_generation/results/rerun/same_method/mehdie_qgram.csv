@@ -1,5 +1,0 @@
-testset,method,k,truth,found,PC,candidates,possible,RR,seconds
-mehdie,Q_grams,1,95,61,0.6421,28139,228079264,0.999877,113.5
-mehdie,Q_grams,3,95,69,0.7263,78985,228079264,0.999654,113.5
-mehdie,Q_grams,5,95,72,0.7579,128235,228079264,0.999438,113.5
-mehdie,Q_grams,10,95,76,0.8,247816,228079264,0.998913,113.5

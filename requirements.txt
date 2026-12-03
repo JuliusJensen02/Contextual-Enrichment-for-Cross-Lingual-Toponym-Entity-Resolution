@@ -6,24 +6,22 @@
 #   AMD: see Methods/ditto/USING_OUR_DATA.md
 #   Check: python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
-# Data handling (scripts/, candidate_generation/run_candidate_generation.py)
+# Data handling (data_loader/, scripts/)
+numpy
 pandas
 
 networkx                # scripts/create_train_validation_test_sets.py: entities from the ground truth links
 
 # Candidate generation (candidate_generation/)
-scikit-learn            # TFIDF_kNN, LM_kNN_search
-datasketch              # MinHash_LSH
-sentence-transformers   # LM_kNN_search (pulls in torch)
-pypinyin                # Chinese names -> pinyin for the phonetic (IPA) encoding
-
-
-# Experiments (candidate_generation/experiments/)
+scikit-learn            # TfidfKNN, LMKNNSearch
+datasketch              # MinHashLSH
 scipy                   # sparse score matrices
-torch>=2.3              # Ditto native AMP and geo_threshold.py; see the GPU note at the top
+rapidfuzz               # edit score
+sentence-transformers   # LMKNNSearch (pulls in torch)
+anyascii                # StringFilter: titles in Latin letters
+
+torch>=2.3              # Ditto native AMP, LaBSE; see the GPU note at the top
 xgboost>=3.0            # bi-encoder classifier (Methods/bi_encoder/)
-rapidfuzz               # edit distance and Jaro-Winkler scores
-anyascii                # titles in Latin letters for the letter-based title scores
 
 # Tests (tests/): python -m pytest
 pytest
@@ -39,3 +37,5 @@ transformers>=4.45,<5
 jsonlines>=4.0
 tensorboardX>=2.6
 tqdm>=4.66
+nltk                    # ditto_light/summarize.py
+spacy                   # ditto_light/knowledge.py
