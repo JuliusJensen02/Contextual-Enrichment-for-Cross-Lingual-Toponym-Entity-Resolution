@@ -4,6 +4,7 @@ Run from the repo root:  python -m pytest   (or the Testing panel in VS Code)
 
 The repo root is put on the import path by pyproject.toml ([tool.pytest.ini_options] pythonpath).
 """
+"""Shared setup for the tests. Run from the repo root:  python -m pytest"""
 import pytest
 
 from data_loader import Dataset, DatasetName, Record

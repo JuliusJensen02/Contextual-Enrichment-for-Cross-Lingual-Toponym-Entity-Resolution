@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-import Methods.deepER.deeper as deeper
+import entity_matching.methods.deeper.deeper as deeper
 
 VECTORS = {
     "Babylon": [1.0, 0.0],
@@ -41,39 +41,40 @@ def test_features_combine_text_similarity_and_toponym_attributes(encoder):
     source = record("s1", "Babylon", country="Egypt", lat="30", lon="31", begin="-500", end="100", ipa="bæbɪlən")
     target = record("t1", "Bābili", country="Aegyptus", lat="30", lon="31", begin="-200", end="200", ipa="bæbɪlən")
 
-    features = deeper.compare(*deeper.encode_records([source, target]))
+    features = dict(zip(deeper.FEATURE_NAMES, deeper.compare(*deeper.encode_records([source, target]))))
 
     assert len(features) == len(deeper.FEATURE_NAMES)
-    assert features[0] == pytest.approx(0.8)              # title
-    assert np.isnan(features[1])                          # name_variants missing
-    assert features[2:4] == pytest.approx([1.0, 1.0])     # relation, classification
-    assert np.isnan(features[4])                          # description missing
-    assert features[5:] == pytest.approx([1.0, 0.0, 1.0, 0.0])
+    assert features["title_similarity"] == pytest.approx(0.8)
+    assert np.isnan(features["name_variants_similarity"])
+    assert features["country_similarity"] == pytest.approx(1.0)
+    assert np.isnan(features["capital_similarity"])
+    assert features["types_similarity"] == pytest.approx(1.0)
+    assert np.isnan(features["description_similarity"])
+    assert [features[name] for name in ("phonetic_similarity", "geo_distance_km", "temporal_overlap",
+                                        "temporal_gap_years")] == pytest.approx([1.0, 0.0, 1.0, 0.0])
+    assert np.isnan(features["population_log_diff"])
     assert len(encoder.calls) == 1                        # one batched call, each text once
     assert sorted(encoder.calls[0]) == sorted(set(encoder.calls[0]))
 
 
-def test_relation_fields_are_only_compared_with_the_same_field(monkeypatch):
-    vectors = {"Egypt": [0.0, 1.0], "Nubia": [1.0, 0.0], "Memphis": [1.0, 0.0], "Thebes": [0.6, 0.8]}
+def test_text_fields_are_only_compared_with_the_same_field(monkeypatch):
+    vectors = {"Babylon": [1.0, 0.0], "Bābili": [0.0, 1.0], "Egypt": [1.0, 0.0], "Nubia": [0.0, 1.0],
+               "Ancient city; capital of Egypt": [1.0, 0.0], "Later a village": [0.0, 1.0]}
     monkeypatch.setattr(deeper, "get_model", lambda: SimpleNamespace(
         encode=lambda texts, **kwargs: np.asarray([vectors[text] for text in texts], dtype=np.float32)))
-    query = SimpleNamespace(id="q", title="", country="Egypt", capital="Memphis", neighbours="")
-    candidate = SimpleNamespace(id="c", title="", country="Egypt", capital="Thebes", neighbours="Nubia")
+    query = SimpleNamespace(id="q", title="Babylon", name_variants="Babylon | Bābili; Babylon", wiki_title="Babylon",
+                            country="Egypt", description="Ancient city; capital of Egypt | Later a village")
+    candidate = SimpleNamespace(id="c", title="Babylon", name_variants="Bābili", country="Egypt",
+                                neighbours="Nubia", description="Ancient city; capital of Egypt")
 
-    query_enc, candidate_enc = deeper.encode_records([query, candidate])
+    features = dict(zip(deeper.FEATURE_NAMES, deeper.compare(*deeper.encode_records([query, candidate]))))
 
-    # country 1.0 and capital 0.6 average to 0.8; the candidate's neighbour Nubia is never compared with Memphis
-    assert deeper._similarity(query_enc["relation"], candidate_enc["relation"]) == pytest.approx(0.8)
-    no_shared_field = deeper.encode_records([SimpleNamespace(id="n", title="", country="", capital="", neighbours="Nubia")])[0]
-    assert np.isnan(deeper._similarity(query_enc["relation"], no_shared_field["relation"]))
-
-
-def test_descriptions_are_only_split_on_bars():
-    record = SimpleNamespace(description="Ancient city; capital of Egypt | Later a village", details="", described_by="",
-                             text_snippets="")
-
-    assert deeper._attribute_values(record, "description") == {
-        "description": ["Ancient city; capital of Egypt", "Later a village"]}
+    assert features["name_variants_similarity"] == pytest.approx(np.sqrt(0.5))  # the repeated "Babylon" counts once
+    assert np.isnan(features["wiki_title_similarity"])
+    # the candidate's neighbour does not dilute the matching country
+    assert features["country_similarity"] == pytest.approx(1.0)
+    assert np.isnan(features["neighbours_similarity"])
+    assert features["description_similarity"] == pytest.approx(np.sqrt(0.5))  # split on | only, not on ;
 
 
 def separable_data(seed=0, n=200):

@@ -1,5 +1,12 @@
 # pip install -r requirements.txt
 #
+# GPU (for Ditto training): install the PyTorch build for your GPU BEFORE the line above, otherwise pip installs
+# the CPU build. Check: python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+#   NVIDIA (RTX 50xx needs CUDA 12.8+):  pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu132
+#   AMD: follow AMD's ROCm PyTorch installation guide; ROCm builds are detected through torch.cuda as well.
+
+# Shared
+numpy
 # GPU: install torch for your GPU BEFORE the line above, otherwise pip keeps or installs the CPU build.
 #   NVIDIA (RTX 50xx needs CUDA 12.8+; driver must support the CUDA version):
 #     pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu132
@@ -9,6 +16,8 @@
 # Data handling (data_loader/, scripts/)
 numpy
 pandas
+scikit-learn
+sentence-transformers   # LaBSE (pulls in torch)
 
 networkx                # scripts/create_train_validation_test_sets.py: entities from the ground truth links
 
