@@ -3,17 +3,20 @@
     python -m entity_matching.train   # first, for the trained methods
     python -m entity_matching.run
 
-Columns: dataset, combination, method, seed, metrics. Runs already in the file are skipped.
+Columns: dataset, combination (name), combination_number (1-13, as in the experiment table), method, seed,
+metrics. Runs already in the file are skipped.
 """
 import csv
 import sys
 
-from entity_matching.config import BETA, COMBINATIONS, METHODS, RESULTS_FILE, SEEDS, TEST_SETS, combination_name
+from entity_matching.config import (
+    BETA, COMBINATIONS, METHODS, RESULTS_FILE, SEEDS, TEST_SETS, combination_name, combination_number,
+)
 from entity_matching.data_preparation import load_pairs
 from entity_matching.matching import PREDICTORS
 from entity_matching.metrics import calculate_metrics, f_beta
 
-COLUMNS = ["dataset", "combination", "method", "seed",
+COLUMNS = ["dataset", "combination", "combination_number", "method", "seed",
            "true_positives", "false_positives", "false_negatives", "precision", "recall", "f1", f"f{BETA:g}"]
 
 
@@ -42,8 +45,9 @@ def append_row(row: dict):
 
 def main():
     done = finished_runs()
-    for test_set in TEST_SETS:
-        for combination in COMBINATIONS:
+    # Combination by combination, so combination 1 (every category) is run for every test set and method first.
+    for combination in COMBINATIONS:
+        for test_set in TEST_SETS:
             pairs = load_pairs(test_set, combination, split="test")
             true_pairs = ground_truth(pairs)
             for seed in SEEDS:
@@ -60,7 +64,9 @@ def main():
 
                     metrics = calculate_metrics(predicted, true_pairs)
                     metrics[f"f{BETA:g}"] = f_beta(metrics["precision"], metrics["recall"], BETA)
-                    append_row(dict(zip(COLUMNS[:4], key)) | metrics)
+                    row = {"dataset": key[0], "combination": key[1], "combination_number": combination_number(combination),
+                           "method": method, "seed": seed}
+                    append_row(row | metrics)
 
 
 if __name__ == "__main__":

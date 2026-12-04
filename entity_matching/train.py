@@ -82,8 +82,9 @@ TRAINERS = {"bi_encoder": train_bi_encoder, "deeper": train_deeper, "ditto": tra
 
 
 def main():
-    for test_set in TEST_SETS:
-        for combination in COMBINATIONS:
+    # Combination by combination, so combination 1 (every category) is trained for every test set first.
+    for combination in COMBINATIONS:
+        for test_set in TEST_SETS:
             for seed in SEEDS:
                 for method in TRAINED_METHODS:
                     print(f"train {method}: {run_name(test_set, combination, seed)}")

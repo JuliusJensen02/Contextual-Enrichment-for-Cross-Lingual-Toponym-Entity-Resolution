@@ -19,7 +19,7 @@ lists every dataset and test set with its files.
 | `01_cleaned_datasets/` | MEHDIE flattened to one row per place; Pleiades and Trismegistos with the matching features | earlier scripts, no longer in the repository (see git history) |
 | `02_minimized_datasets/` | one TSV per dataset with only the attributes used for matching, under the same column names | `dataset_preparation/minimize_datasets.py` |
 | `em/` | the golden links (ground truth) of each test set | given |
-| `03_candidate_generation/` | the candidates of every pair of datasets: `{"candidates": {source id: [target ids, best first]}}` | `candidate_generation/export_candidates.py` |
+| `03_candidate_generation/` | the candidates of every pair of datasets: `{"candidates": {source id: [target ids, best first]}}` | `candidate_generation/main.py --export` |
 | `04_train_validation_test/` | the labelled candidates split 60/20/20 per test set: `source_dataset, source_id, target_dataset, target_id, label` | `dataset_preparation/create_train_validation_test_sets.py` |
 
 The golden links: `em/MEHDIE/em_internal.csv` (only the rows with `link_type` `same_as` are links),

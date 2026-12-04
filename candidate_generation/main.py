@@ -3,6 +3,7 @@
   python -m candidate_generation.main --experiments-geo                            # every test set
   python -m candidate_generation.main --experiments-string --testset pleiades-tm   # one test set
   python -m candidate_generation.main --experiments-string --workers 4             # 4 processes
+  python -m candidate_generation.main --experiments-string --mode title            # only the titles
 
 --experiments-geo: the geo filter alone with every threshold in GEO_THRESHOLDS. Prints PC / PQ / RR
 of every threshold and writes them to candidate_generation/results/geo_experiments.csv. Run this
@@ -11,7 +12,9 @@ first: it decides GEO_THRESHOLD, the threshold the string experiments start from
 --experiments-string: the geo filter with GEO_THRESHOLD, then the string filter with every method
 in METHODS, every combination of a setting for the title and a setting for the phonetic title,
 and every top k in TOP_K (results/string_experiments.csv). The combinations run in --workers
-processes at the same time (default 8).
+processes at the same time (default 8). With --mode title or --mode phonetic the string filter
+compares only the titles or only the phonetic titles, with every setting of every method
+(results/string_experiments_title.csv, results/string_experiments_phonetic.csv).
 
 --export: the geo filter with GEO_THRESHOLD, then the string filter with the method, settings and
 top k in EXPORT. Writes the candidates as JSON to datasets/03_candidate_generation/, where
@@ -26,7 +29,7 @@ from pathlib import Path
 
 from candidate_generation.geo_filter import GeoFilter
 from candidate_generation.methods import LMKNNSearch, MinHashLSH, PassJoin, QGrams, TfidfKNN
-from candidate_generation.string_filter import StringFilter
+from candidate_generation.string_filter import MODES, StringFilter
 from data_loader import CandidateSet, TestSetLoader, TestSetName
 from data_loader.candidates import candidates_path
 from data_loader.loader import DATASETS_DIR
@@ -62,8 +65,11 @@ TESTSETS = {
 
 GEO_RESULTS = Path(__file__).resolve().parent / "results" / "geo_experiments.csv"
 GEO_COLUMNS = ["testset", "max_km", "candidates", "links_found", "links", "PC", "PQ", "RR"]
-STRING_RESULTS = Path(__file__).resolve().parent / "results" / "string_experiments.csv"
-STRING_COLUMNS = ["testset", "max_km", "method", "title_settings", "phonetic_settings", "top_k", "candidates",
+RESULTS_DIR = Path(__file__).resolve().parent / "results"
+STRING_RESULTS = {"both": RESULTS_DIR / "string_experiments.csv",
+                  "title": RESULTS_DIR / "string_experiments_title.csv",
+                  "phonetic": RESULTS_DIR / "string_experiments_phonetic.csv"}
+STRING_COLUMNS = ["testset", "max_km", "mode", "method", "title_settings", "phonetic_settings", "top_k", "candidates",
                   "links_found", "links", "PC", "PQ", "RR"]
 
 
@@ -122,35 +128,50 @@ _geo_candidates = {}  # per process: test set name -> its candidates within GEO_
 
 
 def run_string_job(job: tuple) -> list[dict]:
-    """One method with one title setting and one phonetic setting on one test set: a row for
-    every top k. Runs in a worker process."""
-    name, method_class, title_settings, phonetic_settings = job
+    """One method with one title setting and one phonetic setting (None when the mode does not use
+    it) on one test set: a row for every top k. Runs in a worker process."""
+    name, mode, method_class, title_settings, phonetic_settings = job
     if name not in _geo_candidates:  # every process filters the test set once
         _geo_candidates.clear()
         _geo_candidates[name] = GeoFilter(GEO_THRESHOLD).apply(load_candidates(name))
-    string_filter = StringFilter(method_class(**title_settings), method_class(**phonetic_settings), top_k=max(TOP_K))
+    string_filter = StringFilter(method_class(**title_settings) if title_settings is not None else None,
+                                 method_class(**phonetic_settings) if phonetic_settings is not None else None,
+                                 top_k=max(TOP_K), mode=mode)
     filtered = string_filter.apply(_geo_candidates[name])
     rows = []
     for k in TOP_K:  # the smaller top k are the first k of every list
-        rows.append({"testset": name, "max_km": GEO_THRESHOLD, "method": method_class.__name__,
-                     "title_settings": settings_text(title_settings),
-                     "phonetic_settings": settings_text(phonetic_settings), "top_k": k,
+        rows.append({"testset": name, "max_km": GEO_THRESHOLD, "mode": mode, "method": method_class.__name__,
+                     "title_settings": settings_text(title_settings or {}),
+                     "phonetic_settings": settings_text(phonetic_settings or {}), "top_k": k,
                      **result(top(filtered, k))})
     return rows
 
 
-def run_string_experiments(testsets: list[str], workers: int):
-    """The geo filter with GEO_THRESHOLD, then the string filter with every method, every
-    combination of title and phonetic settings, and every top k, on every test set. The
-    combinations run in `workers` processes at the same time, one test set after the other."""
-    STRING_RESULTS.parent.mkdir(parents=True, exist_ok=True)
-    with STRING_RESULTS.open("w", encoding="utf8", newline="") as file:
+def string_jobs(name: str, mode: str) -> list[tuple]:
+    """Mode "both": every combination of a title setting and a phonetic setting of every method.
+    Mode "title" / "phonetic": every setting of every method, for that string only."""
+    jobs = []
+    for method_class, all_settings in METHODS.items():
+        if mode == "both":
+            jobs += [(name, mode, method_class, title, phonetic) for title, phonetic in product(all_settings, repeat=2)]
+        elif mode == "title":
+            jobs += [(name, mode, method_class, settings, None) for settings in all_settings]
+        else:
+            jobs += [(name, mode, method_class, None, settings) for settings in all_settings]
+    return jobs
+
+
+def run_string_experiments(testsets: list[str], workers: int, mode: str):
+    """The geo filter with GEO_THRESHOLD, then the string filter in the given mode with every
+    method, every setting and every top k, on every test set. The combinations run in `workers`
+    processes at the same time, one test set after the other."""
+    path = STRING_RESULTS[mode]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=STRING_COLUMNS)
         writer.writeheader()
         for name in testsets:
-            jobs = [(name, method_class, title_settings, phonetic_settings)
-                    for method_class, all_settings in METHODS.items()
-                    for title_settings, phonetic_settings in product(all_settings, repeat=2)]
+            jobs = string_jobs(name, mode)
             print(f"{name}: {len(jobs)} combinations in {min(workers, len(jobs))} processes", flush=True)
             with Pool(min(workers, len(jobs))) as pool:
                 for rows in pool.imap_unordered(run_string_job, jobs):  # in the order they finish
@@ -160,7 +181,7 @@ def run_string_experiments(testsets: list[str], workers: int):
                               f"{row['phonetic_settings']:16s} top {row['top_k']:<3d} PC {row['PC']:.3f}  "
                               f"PQ {row['PQ']:.6f}  RR {row['RR']:.5f}  |C| {row['candidates']:>9,d}", flush=True)
                     file.flush()
-    print(f"\nsaved {STRING_RESULTS}")
+    print(f"\nsaved {path}")
 
 
 def run_export(testsets: list[str]):
@@ -189,13 +210,15 @@ if __name__ == "__main__":
     ap.add_argument("--export", action="store_true",
                     help="write the candidates of the settings in EXPORT to datasets/03_candidate_generation/")
     ap.add_argument("--testset", nargs="+", choices=list(TESTSETS), default=list(TESTSETS))
+    ap.add_argument("--mode", choices=MODES, default="both",
+                    help="--experiments-string: compare the titles, the phonetic titles or both (default)")
     ap.add_argument("--workers", type=int, default=8,
                     help="processes for --experiments-string (each holds a copy of the test set: ~2 GB for MEHDIE)")
     args = ap.parse_args()
     if args.experiments_geo:
         run_geo_experiments(args.testset)
     elif args.experiments_string:
-        run_string_experiments(args.testset, args.workers)
+        run_string_experiments(args.testset, args.workers, args.mode)
     elif args.export:
         run_export(args.testset)
     else:

@@ -9,20 +9,24 @@ RESULTS_FILE = ROOT / "results" / "results.csv"
 
 TEST_SETS = list(TestSetName)
 
-# Attribute categories, see DATASET_CATEGORIES in entity_matching/data_preparation.py.
-# The title (names) is always included; BASE is in every combination.
-BASE = ["name_variants"]
-EXTRA = ["absolute_geography", "relational_geography", "temporal", "classification", "description"]
-
-
-def combinations() -> list[list[str]]:
-    """Add-one and leave-one-out: base, base + each extra, all, all minus each extra."""
-    add_one = [BASE + [extra] for extra in EXTRA]
-    leave_one_out = [BASE + [e for e in EXTRA if e != extra] for extra in EXTRA]
-    return [BASE] + add_one + [BASE + EXTRA] + leave_one_out
-
-
-COMBINATIONS = combinations()
+# The combinations of attribute categories, in run order (see DATASET_CATEGORIES in
+# entity_matching/data_preparation.py). The title (the "name" category) is always included, so it is not listed;
+# combination 13 is the title alone. Numbered 1-13 as in the experiment table.
+COMBINATIONS = [
+    ["name_variants", "absolute_geography", "relational_geography", "temporal", "classification", "description"],
+    ["name_variants"],
+    ["absolute_geography"],
+    ["relational_geography"],
+    ["temporal"],
+    ["classification"],
+    ["description"],
+    ["name_variants", "description"],
+    ["relational_geography", "classification"],
+    ["absolute_geography", "relational_geography"],
+    ["temporal", "classification", "description"],
+    ["relational_geography", "temporal"],
+    [],
+]
 
 METHODS = ["bi_encoder", "deeper", "ditto", "llm"]
 TRAINED_METHODS = ["bi_encoder", "deeper", "ditto"]
@@ -45,11 +49,17 @@ LLM_PROVIDER = "llama"                              # "llama", "openai" or "anth
 
 
 def combination_name(combination: list[str]) -> str:
-    return "+".join(combination)
+    """e.g. name+name_variants+description; the title alone is "name"."""
+    return "+".join(["name", *combination])
+
+
+def combination_number(combination: list[str]) -> int:
+    """The number of the combination in the experiment table (1-13)."""
+    return COMBINATIONS.index(combination) + 1
 
 
 def run_name(test_set: TestSetName, combination: list[str], seed: int) -> str:
-    """Folder name of one trained model, e.g. mehdie__name_variants+absolute_geography__seed13."""
+    """Folder name of one trained model, e.g. mehdie__name+name_variants+absolute_geography__seed13."""
     return f"{test_set.name.lower()}__{combination_name(combination)}__seed{seed}"
 
 

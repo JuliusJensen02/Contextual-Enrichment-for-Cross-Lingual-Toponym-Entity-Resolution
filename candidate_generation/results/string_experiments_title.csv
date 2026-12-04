@@ -1,0 +1,121 @@
+testset,max_km,mode,method,title_settings,phonetic_settings,top_k,candidates,links_found,links,PC,PQ,RR
+mehdie,100,title,PassJoin,tau=1,,1,6215,30,95,0.3158,0.004827,0.999973
+mehdie,100,title,PassJoin,tau=1,,3,17296,35,95,0.3684,0.002024,0.999924
+mehdie,100,title,PassJoin,tau=1,,5,27441,39,95,0.4105,0.001421,0.99988
+mehdie,100,title,PassJoin,tau=1,,10,50697,43,95,0.4526,0.000848,0.999778
+mehdie,100,title,QGrams,"q=3, t=0.6",,1,2796,17,95,0.1789,0.00608,0.999988
+mehdie,100,title,QGrams,"q=3, t=0.6",,3,7049,19,95,0.2,0.002695,0.999969
+mehdie,100,title,QGrams,"q=3, t=0.6",,5,10482,22,95,0.2316,0.002099,0.999954
+mehdie,100,title,QGrams,"q=3, t=0.6",,10,16948,27,95,0.2842,0.001593,0.999926
+mehdie,100,title,QGrams,"q=3, t=0.4",,1,5692,17,95,0.1789,0.002987,0.999975
+mehdie,100,title,QGrams,"q=3, t=0.4",,3,15056,18,95,0.1895,0.001196,0.999934
+mehdie,100,title,QGrams,"q=3, t=0.4",,5,22949,24,95,0.2526,0.001046,0.999899
+mehdie,100,title,QGrams,"q=3, t=0.4",,10,38417,30,95,0.3158,0.000781,0.999832
+mehdie,100,title,PassJoin,tau=2,,1,11364,32,95,0.3368,0.002816,0.99995
+mehdie,100,title,PassJoin,tau=2,,3,33283,42,95,0.4421,0.001262,0.999854
+mehdie,100,title,PassJoin,tau=2,,5,54534,47,95,0.4947,0.000862,0.999761
+mehdie,100,title,PassJoin,tau=2,,10,106005,54,95,0.5684,0.000509,0.999535
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.3",,1,13081,25,95,0.2632,0.001911,0.999943
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.3",,3,38147,33,95,0.3474,0.000865,0.999833
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.3",,5,62330,39,95,0.4105,0.000626,0.999727
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.3",,10,120172,42,95,0.4421,0.000349,0.999473
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.2",,1,14210,25,95,0.2632,0.001759,0.999938
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.2",,3,42443,32,95,0.3368,0.000754,0.999814
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.2",,5,70515,40,95,0.4211,0.000567,0.999691
+mehdie,100,title,MinHashLSH,"n=2, threshold=0.2",,10,140070,43,95,0.4526,0.000307,0.999386
+mehdie,100,title,LMKNNSearch,k=3,,1,14341,33,95,0.3474,0.002301,0.999937
+mehdie,100,title,LMKNNSearch,k=3,,3,43023,45,95,0.4737,0.001046,0.999811
+mehdie,100,title,LMKNNSearch,k=3,,5,43023,45,95,0.4737,0.001046,0.999811
+mehdie,100,title,LMKNNSearch,k=3,,10,43023,45,95,0.4737,0.001046,0.999811
+mehdie,100,title,LMKNNSearch,k=5,,1,14341,33,95,0.3474,0.002301,0.999937
+mehdie,100,title,LMKNNSearch,k=5,,3,43023,45,95,0.4737,0.001046,0.999811
+mehdie,100,title,LMKNNSearch,k=5,,5,71705,46,95,0.4842,0.000642,0.999686
+mehdie,100,title,LMKNNSearch,k=5,,10,71705,46,95,0.4842,0.000642,0.999686
+mehdie,100,title,TfidfKNN,k=3,,1,14329,15,95,0.1579,0.001047,0.999937
+mehdie,100,title,TfidfKNN,k=3,,3,42985,24,95,0.2526,0.000558,0.999812
+mehdie,100,title,TfidfKNN,k=3,,5,42985,24,95,0.2526,0.000558,0.999812
+mehdie,100,title,TfidfKNN,k=3,,10,42985,24,95,0.2526,0.000558,0.999812
+mehdie,100,title,TfidfKNN,k=5,,1,14329,15,95,0.1579,0.001047,0.999937
+mehdie,100,title,TfidfKNN,k=5,,3,42985,24,95,0.2526,0.000558,0.999812
+mehdie,100,title,TfidfKNN,k=5,,5,71641,27,95,0.2842,0.000377,0.999686
+mehdie,100,title,TfidfKNN,k=5,,10,71641,27,95,0.2842,0.000377,0.999686
+pleiades-tm,100,title,PassJoin,tau=1,,1,386,11,65,0.1692,0.028497,0.999816
+pleiades-tm,100,title,PassJoin,tau=1,,3,570,13,65,0.2,0.022807,0.999728
+pleiades-tm,100,title,PassJoin,tau=1,,5,620,13,65,0.2,0.020968,0.999704
+pleiades-tm,100,title,PassJoin,tau=1,,10,624,13,65,0.2,0.020833,0.999702
+pleiades-tm,100,title,PassJoin,tau=2,,1,2060,18,65,0.2769,0.008738,0.999016
+pleiades-tm,100,title,PassJoin,tau=2,,3,5285,21,65,0.3231,0.003974,0.997477
+pleiades-tm,100,title,PassJoin,tau=2,,5,7887,21,65,0.3231,0.002663,0.996234
+pleiades-tm,100,title,PassJoin,tau=2,,10,12543,21,65,0.3231,0.001674,0.994012
+pleiades-tm,100,title,QGrams,"q=3, t=0.6",,1,74,11,65,0.1692,0.148649,0.999965
+pleiades-tm,100,title,QGrams,"q=3, t=0.6",,3,82,11,65,0.1692,0.134146,0.999961
+pleiades-tm,100,title,QGrams,"q=3, t=0.6",,5,82,11,65,0.1692,0.134146,0.999961
+pleiades-tm,100,title,QGrams,"q=3, t=0.6",,10,82,11,65,0.1692,0.134146,0.999961
+pleiades-tm,100,title,QGrams,"q=3, t=0.4",,1,520,16,65,0.2462,0.030769,0.999752
+pleiades-tm,100,title,QGrams,"q=3, t=0.4",,3,758,18,65,0.2769,0.023747,0.999638
+pleiades-tm,100,title,QGrams,"q=3, t=0.4",,5,793,18,65,0.2769,0.022699,0.999621
+pleiades-tm,100,title,QGrams,"q=3, t=0.4",,10,813,18,65,0.2769,0.02214,0.999612
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.3",,1,3091,31,65,0.4769,0.010029,0.998524
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.3",,3,8086,37,65,0.5692,0.004576,0.996139
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.3",,5,11886,38,65,0.5846,0.003197,0.994325
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.3",,10,18268,38,65,0.5846,0.00208,0.991278
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.2",,1,3848,32,65,0.4923,0.008316,0.998163
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.2",,3,11320,38,65,0.5846,0.003357,0.994595
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.2",,5,18439,42,65,0.6462,0.002278,0.991197
+pleiades-tm,100,title,MinHashLSH,"n=2, threshold=0.2",,10,34794,44,65,0.6769,0.001265,0.983388
+pleiades-tm,100,title,TfidfKNN,k=5,,1,3913,36,65,0.5538,0.0092,0.998132
+pleiades-tm,100,title,TfidfKNN,k=5,,3,11739,45,65,0.6923,0.003833,0.994395
+pleiades-tm,100,title,TfidfKNN,k=5,,5,19559,49,65,0.7538,0.002505,0.990662
+pleiades-tm,100,title,TfidfKNN,k=5,,10,19559,49,65,0.7538,0.002505,0.990662
+pleiades-tm,100,title,TfidfKNN,k=3,,1,3913,36,65,0.5538,0.0092,0.998132
+pleiades-tm,100,title,TfidfKNN,k=3,,3,11739,45,65,0.6923,0.003833,0.994395
+pleiades-tm,100,title,TfidfKNN,k=3,,5,11739,45,65,0.6923,0.003833,0.994395
+pleiades-tm,100,title,TfidfKNN,k=3,,10,11739,45,65,0.6923,0.003833,0.994395
+pleiades-tm,100,title,LMKNNSearch,k=5,,1,3915,25,65,0.3846,0.006386,0.998131
+pleiades-tm,100,title,LMKNNSearch,k=5,,3,11745,34,65,0.5231,0.002895,0.994393
+pleiades-tm,100,title,LMKNNSearch,k=5,,5,19575,36,65,0.5538,0.001839,0.990654
+pleiades-tm,100,title,LMKNNSearch,k=5,,10,19575,36,65,0.5538,0.001839,0.990654
+pleiades-tm,100,title,LMKNNSearch,k=3,,1,3915,25,65,0.3846,0.006386,0.998131
+pleiades-tm,100,title,LMKNNSearch,k=3,,3,11745,34,65,0.5231,0.002895,0.994393
+pleiades-tm,100,title,LMKNNSearch,k=3,,5,11745,34,65,0.5231,0.002895,0.994393
+pleiades-tm,100,title,LMKNNSearch,k=3,,10,11745,34,65,0.5231,0.002895,0.994393
+zh-ru,100,title,PassJoin,tau=1,,1,863,142,3263,0.0435,0.164542,0.999991
+zh-ru,100,title,PassJoin,tau=1,,3,1927,148,3263,0.0454,0.076803,0.999979
+zh-ru,100,title,PassJoin,tau=1,,5,2429,148,3263,0.0454,0.06093,0.999974
+zh-ru,100,title,PassJoin,tau=1,,10,2929,148,3263,0.0454,0.050529,0.999969
+zh-ru,100,title,PassJoin,tau=2,,1,3676,410,3263,0.1257,0.111534,0.999961
+zh-ru,100,title,PassJoin,tau=2,,3,7195,447,3263,0.137,0.062126,0.999923
+zh-ru,100,title,PassJoin,tau=2,,5,9502,450,3263,0.1379,0.047358,0.999898
+zh-ru,100,title,PassJoin,tau=2,,10,14407,450,3263,0.1379,0.031235,0.999846
+zh-ru,100,title,QGrams,"q=3, t=0.6",,1,300,118,3263,0.0362,0.393333,0.999997
+zh-ru,100,title,QGrams,"q=3, t=0.6",,3,391,123,3263,0.0377,0.314578,0.999996
+zh-ru,100,title,QGrams,"q=3, t=0.6",,5,405,123,3263,0.0377,0.303704,0.999996
+zh-ru,100,title,QGrams,"q=3, t=0.6",,10,411,123,3263,0.0377,0.29927,0.999996
+zh-ru,100,title,QGrams,"q=3, t=0.4",,1,1659,287,3263,0.088,0.172996,0.999982
+zh-ru,100,title,QGrams,"q=3, t=0.4",,3,2982,303,3263,0.0929,0.10161,0.999968
+zh-ru,100,title,QGrams,"q=3, t=0.4",,5,4096,303,3263,0.0929,0.073975,0.999956
+zh-ru,100,title,QGrams,"q=3, t=0.4",,10,6607,303,3263,0.0929,0.04586,0.999929
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.3",,1,5764,753,3263,0.2308,0.130638,0.999938
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.3",,3,11053,843,3263,0.2584,0.076269,0.999882
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.3",,5,13681,846,3263,0.2593,0.061838,0.999854
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.3",,10,18480,848,3263,0.2599,0.045887,0.999802
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.2",,1,12294,1076,3263,0.3298,0.087522,0.999869
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.2",,3,30618,1298,3263,0.3978,0.042393,0.999673
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.2",,5,41988,1340,3263,0.4107,0.031914,0.999551
+zh-ru,100,title,MinHashLSH,"n=2, threshold=0.2",,10,57206,1363,3263,0.4177,0.023826,0.999389
+zh-ru,100,title,LMKNNSearch,k=3,,1,14562,1783,3263,0.5464,0.122442,0.999844
+zh-ru,100,title,LMKNNSearch,k=3,,3,43686,2298,3263,0.7043,0.052603,0.999533
+zh-ru,100,title,LMKNNSearch,k=3,,5,43686,2298,3263,0.7043,0.052603,0.999533
+zh-ru,100,title,LMKNNSearch,k=3,,10,43686,2298,3263,0.7043,0.052603,0.999533
+zh-ru,100,title,LMKNNSearch,k=5,,1,14562,1783,3263,0.5464,0.122442,0.999844
+zh-ru,100,title,LMKNNSearch,k=5,,3,43686,2298,3263,0.7043,0.052603,0.999533
+zh-ru,100,title,LMKNNSearch,k=5,,5,72810,2501,3263,0.7665,0.03435,0.999222
+zh-ru,100,title,LMKNNSearch,k=5,,10,72810,2501,3263,0.7665,0.03435,0.999222
+zh-ru,100,title,TfidfKNN,k=5,,1,14553,1348,3263,0.4131,0.092627,0.999844
+zh-ru,100,title,TfidfKNN,k=5,,3,43608,1836,3263,0.5627,0.042102,0.999534
+zh-ru,100,title,TfidfKNN,k=5,,5,72426,2017,3263,0.6181,0.027849,0.999226
+zh-ru,100,title,TfidfKNN,k=5,,10,72426,2017,3263,0.6181,0.027849,0.999226
+zh-ru,100,title,TfidfKNN,k=3,,1,14553,1348,3263,0.4131,0.092627,0.999844
+zh-ru,100,title,TfidfKNN,k=3,,3,43608,1836,3263,0.5627,0.042102,0.999534
+zh-ru,100,title,TfidfKNN,k=3,,5,43608,1836,3263,0.5627,0.042102,0.999534
+zh-ru,100,title,TfidfKNN,k=3,,10,43608,1836,3263,0.5627,0.042102,0.999534

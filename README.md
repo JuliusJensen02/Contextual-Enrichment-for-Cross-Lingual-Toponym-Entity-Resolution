@@ -23,7 +23,7 @@ datasets/00_original_datasets ─► 01_cleaned_datasets ─► 02_minimized_dat
    under the same column names in every dataset. See [datasets/README.md](datasets/README.md).
 2. **Candidate generation** (`candidate_generation/`): the experiment that chose how to pick the record pairs
    worth comparing, using only the title, its IPA and the coordinates, and the chosen pipeline that writes the
-   candidates. See [candidate_generation/README.md](candidate_generation/README.md).
+   candidates (`python -m candidate_generation.main --export`).
 3. **Train / validation / test splits** (`dataset_preparation/create_train_validation_test_sets.py`): the
    candidates of each test set, labelled with the golden links in `datasets/em/`, split 60/20/20 by query record.
 4. **Entity matching** (`entity_matching/`): the experiment. Every matching method is run on the test split of
@@ -44,8 +44,10 @@ candidate records and their labels) with only the title and the requested attrib
 | `classification` | `types` / `instance_of_label` |
 | `description` | `description`, `details`, `text_snippets`, `described_by` (as available) |
 
-`entity_matching/config.py` sets the combinations (add-one and leave-one-out around `name_variants`), the seeds
-and the methods. `entity_matching/matching.py` has one predict function per method:
+`entity_matching/config.py` sets the 13 combinations of attribute categories (numbered as in the experiment table,
+combination 1 is every category and combination 13 the title alone), the seeds and the methods. Training and
+evaluation run combination by combination, so combination 1 is done for every test set and method first.
+`entity_matching/matching.py` has one predict function per method:
 
 | Method | Folder | |
 |---|---|---|
