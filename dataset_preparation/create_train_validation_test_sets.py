@@ -8,7 +8,8 @@ source_dataset, source_id, target_dataset, target_id, label (1 = golden link in 
 
 Every candidate that is a golden link is kept, plus the HARD_NEGATIVES_PER_RECORD best-scoring other candidates.
 All candidates of one query record go to the same split. Records with and without a golden link among their
-candidates are split separately, so every split gets its share of the matches.
+candidates are split separately, so every split gets its share of the matches. The candidates of a query record
+are shuffled, so the golden link is not always the first candidate (the LLM would see that).
 """
 import csv
 import random
@@ -42,8 +43,12 @@ def rows_per_query_record(test_set: TestSetName) -> list[list[Row]]:
 
 
 def split(records: list[list[Row]]) -> tuple[list[Row], list[Row], list[Row]]:
-    """Shuffled records go to train until it holds its share of the rows, then to validation, then to test."""
-    random.Random(SEED).shuffle(records)
+    """Shuffled records go to train until it holds its share of the rows, then to validation, then to test.
+    The candidates of each record are shuffled too."""
+    rng = random.Random(SEED)
+    rng.shuffle(records)
+    for rows in records:
+        rng.shuffle(rows)
     train, validation, test = [], [], []
     with_match = [rows for rows in records if any(row[4] for row in rows)]
     without_match = [rows for rows in records if not any(row[4] for row in rows)]
