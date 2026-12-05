@@ -7,7 +7,6 @@
 Exits with 1 when a provider fails.
 """
 import sys
-import warnings
 
 from entity_matching.methods.llm.llm import PROVIDERS, call_llm_once, missing_settings, selected_candidate
 
@@ -35,7 +34,6 @@ def main(providers: list[str]) -> int:
     if unknown:
         print(f"Unknown provider(s) {sorted(unknown)}. Valid: {list(PROVIDERS)}")
         return 1
-    warnings.filterwarnings("ignore", message="Unverified HTTPS request")  # llama is called with verify=False
     results = [check(provider) for provider in providers]
     return 0 if all(results) else 1
 

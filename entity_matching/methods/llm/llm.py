@@ -15,9 +15,12 @@ import time
 from dataclasses import fields
 
 import requests
+import urllib3
 from dotenv import load_dotenv
 
 load_dotenv()
+# The llama server is internal (AAU network/VPN) and is called with verify=False; don't warn on every call.
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 PROVIDERS = ("llama", "openai", "anthropic")
 SETTINGS = {  # the environment variables each provider needs
