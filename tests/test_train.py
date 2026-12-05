@@ -58,3 +58,18 @@ def test_training_never_loads_the_test_split(loaded_splits, method):
     train.TRAINERS[method](TestSetName.MEHDIE, ["name_variants"], 13)
 
     assert loaded_splits and set(loaded_splits) <= {"train", "validation"}
+
+
+@pytest.mark.parametrize("method", train.TRAINERS)
+def test_a_model_without_threshold_is_trained_again_and_a_finished_one_skipped(loaded_splits, tmp_path, method):
+    (tmp_path / method).mkdir()
+    (tmp_path / method / "model.pt").write_text("from a stopped training")
+    (tmp_path / method / "model.json").write_text("from a stopped training")
+
+    train.TRAINERS[method](TestSetName.MEHDIE, ["name_variants"], 13)
+    assert loaded_splits and (tmp_path / method / "threshold.json").exists()
+    assert not (tmp_path / method / "threshold.json.tmp").exists()
+
+    loaded_splits.clear()
+    train.TRAINERS[method](TestSetName.MEHDIE, ["name_variants"], 13)
+    assert loaded_splits == []

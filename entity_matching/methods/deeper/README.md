@@ -53,4 +53,4 @@ DeepER averages the values of a field and classifies with a neural network.
 DeepER is trained and evaluated by the entity matching experiment:
 
     python -m entity_matching.train   # writes entity_matching/models/deeper/<run>/model.pt + threshold.json
-    python -m entity_matching.run     # adds the test split results to entity_matching/results/results.csv
+    python -m entity_matching.run --methods trained   # adds the test split results to entity_matching/results/<method>.csv

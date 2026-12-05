@@ -54,12 +54,25 @@ evaluation run combination by combination, so combination 1 is done for every te
 | Bi-encoder | `entity_matching/methods/bi_encoder/` | LaBSE per field, field-wise similarities, XGBoost |
 | DeepER | `entity_matching/methods/deeper/` | mean-pooled LaBSE per field, field-wise similarities, small neural network |
 | Ditto | `entity_matching/methods/ditto/` | serialized record pair, fine-tuned language model |
-| LLM | `entity_matching/methods/llm/` | the LLM selects the matching candidate among all candidates of a query |
+| LLM (`llm_llama`, `llm_openai`, `llm_anthropic`) | `entity_matching/methods/llm/` | the LLM selects the matching candidate among all candidates of a query |
+
+The methods that need the GPU and the LLMs (only calls to a server) can run on different computers:
 
 ```
-python -m entity_matching.train   # trains bi-encoder, DeepER and Ditto: entity_matching/models/
-python -m entity_matching.run     # evaluates every method: entity_matching/results/results.csv
+# GPU computer
+python -m entity_matching.train                    # bi-encoder, DeepER, Ditto: entity_matching/models/
+python -m entity_matching.run --methods trained    # entity_matching/results/{bi_encoder,deeper,ditto}.csv
+
+# any computer (the llama server needs the AAU network or VPN)
+python -m entity_matching.methods.llm.check_env    # are the .env settings right?
+python -m entity_matching.run --methods llm        # entity_matching/results/llm_*.csv
 ```
+
+`--methods` also takes single methods, e.g. `--methods llm_llama`; without it every method runs. Every method has
+its own results file, so the two computers never write the same file. Both commands can be stopped (Ctrl+C, crash,
+power cut) and started again at any time and continue where they stopped: finished models and results are
+skipped, and every LLM answer is saved the moment it arrives in `entity_matching/results/llm_answers/` (commit them
+to continue on another computer). The trained methods run once per seed in `SEEDS`, the LLMs once.
 
 Results are precision, recall, F1 and F-beta (beta = 5) over the candidates of the test split; golden links
 missed by candidate generation are not counted. Recall is therefore the share of the golden links that survived
@@ -74,5 +87,7 @@ pip install -r requirements.txt    # see the GPU note at the top of requirements
 python -m pytest
 ```
 
-The LLM method reads its provider settings from environment variables or a `.env` file, see
-`entity_matching/methods/llm/llm.py`. Run every command from the repository root.
+The LLM methods read their provider settings from environment variables or a `.env` file, see
+`entity_matching/methods/llm/llm.py`; check them with `python -m entity_matching.methods.llm.check_env`.
+The trained models go to `entity_matching/models/`, or to `MODELS_DIR` when it is set in `.env` (Ditto's models take
+about 63 GB per seed). Run every command from the repository root.

@@ -27,4 +27,4 @@ of PyTorch for AMD GPUs).
 ## Running
 
     python -m entity_matching.train   # writes entity_matching/models/ditto/<run>/model.pt + threshold.json
-    python -m entity_matching.run     # adds the test split results to entity_matching/results/results.csv
+    python -m entity_matching.run --methods trained   # adds the test split results to entity_matching/results/<method>.csv

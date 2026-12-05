@@ -56,6 +56,6 @@ def match_probabilities(model: DittoModel, pairs, *, lm: str, max_len: int) -> l
     dataset = DittoDataset(_lines(pairs), max_len=max_len, lm=lm)
     probabilities = []
     with torch.no_grad():
-        for x, _ in data.DataLoader(dataset, batch_size=64, collate_fn=DittoDataset.pad):
+        for x, _ in data.DataLoader(dataset, batch_size=64, collate_fn=dataset.pad):
             probabilities += model(x).softmax(dim=1)[:, 1].cpu().numpy().tolist()
     return probabilities

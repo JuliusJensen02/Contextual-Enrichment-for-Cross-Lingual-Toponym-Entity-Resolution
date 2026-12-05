@@ -19,3 +19,19 @@ def test_evaluate_scores_epochs_with_the_given_f_beta():
 
     assert round(evaluate(lambda x: x, batches, beta=1.0), 3) == 0.8
     assert round(evaluate(lambda x: x, batches, beta=5.0), 3) == 0.981
+
+
+def test_a_pair_gets_the_same_prediction_whatever_it_is_batched_with():
+    from entity_matching.methods.ditto.dataset import DittoDataset
+    from entity_matching.methods.ditto.model import DittoModel
+
+    torch.manual_seed(0)
+    model = DittoModel(device="cpu").eval()
+    dataset = DittoDataset(["COL title VAL Cairo\tCOL title VAL Al-Qahira\t1",
+                            "COL title VAL Alexandria on the Mediterranean coast of Egypt\tCOL title VAL Iskandariya\t0"])
+    alone, _ = dataset.pad([dataset[0]])
+    batched, _ = dataset.pad([dataset[0], dataset[1]])
+
+    with torch.no_grad():
+        assert batched.shape[1] > alone.shape[1]  # the short pair is padded in the batch
+        assert torch.allclose(model(alone)[0], model(batched)[0], atol=1e-5)

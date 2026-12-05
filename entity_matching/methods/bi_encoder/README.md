@@ -31,4 +31,4 @@ A record pair is classified from field-wise similarities of separately encoded r
 The bi-encoder is trained and evaluated by the entity matching experiment:
 
     python -m entity_matching.train   # writes entity_matching/models/bi_encoder/<run>/model.json + threshold.json
-    python -m entity_matching.run     # adds the test split results to entity_matching/results/results.csv
+    python -m entity_matching.run --methods trained   # adds the test split results to entity_matching/results/<method>.csv

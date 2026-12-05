@@ -27,9 +27,10 @@ class DittoDataset(data.Dataset):
         tokens = self.tokenizer.encode(text=left, text_pair=right, max_length=self.max_len, truncation=True)
         return tokens, self.labels[index]
 
-    @staticmethod
-    def pad(batch):
-        """Pad a batch of (tokens, label) items to the same length."""
+    def pad(self, batch):
+        """Pad a batch of (tokens, label) items to the same length with the language model's padding token, which
+        DittoModel masks out."""
         tokens, labels = zip(*batch)
         max_len = max(len(t) for t in tokens)
-        return torch.LongTensor([t + [0] * (max_len - len(t)) for t in tokens]), torch.LongTensor(labels)
+        padding = self.tokenizer.pad_token_id
+        return torch.LongTensor([t + [padding] * (max_len - len(t)) for t in tokens]), torch.LongTensor(labels)

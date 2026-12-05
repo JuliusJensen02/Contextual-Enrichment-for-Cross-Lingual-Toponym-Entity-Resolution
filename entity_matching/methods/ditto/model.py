@@ -23,7 +23,11 @@ class DittoModel(nn.Module):
         self.fc = nn.Linear(self.bert.config.hidden_size, 2)
 
     def forward(self, x):
-        return self.fc(self.bert(x.to(self.device))[0][:, 0, :])
+        """Match / no-match logits; the padding at the end of the shorter sequences of a batch is masked out, so a
+        pair gets the same prediction whatever it is batched with."""
+        x = x.to(self.device)
+        mask = (x != self.bert.config.pad_token_id).long()
+        return self.fc(self.bert(x, attention_mask=mask)[0][:, 0, :])
 
 
 def evaluate(model, iterator, beta: float) -> float:

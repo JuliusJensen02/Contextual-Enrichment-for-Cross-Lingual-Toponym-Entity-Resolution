@@ -1,8 +1,9 @@
 """One predict function per matching method: the predicted (query id, candidate id) matches for the Pairs of a
 split, using the model trained by entity_matching/train.py for the same test set, combination and seed."""
 import json
+from functools import partial
 
-from entity_matching.config import DITTO_LM, DITTO_MAX_LEN, LLM_PROVIDER, model_dir
+from entity_matching.config import DITTO_LM, DITTO_MAX_LEN, LLM_METHODS, LLM_WORKERS, llm_answers_file, model_dir
 
 
 def predict_bi_encoder(pairs, test_set, combination, seed) -> set[tuple[str, str]]:
@@ -29,24 +30,22 @@ def predict_ditto(pairs, test_set, combination, seed) -> set[tuple[str, str]]:
     return _matches(pairs, match_probabilities(model, pairs, lm=DITTO_LM, max_len=DITTO_MAX_LEN), _threshold(folder))
 
 
-def predict_llm(pairs, test_set, combination, seed) -> set[tuple[str, str]]:
-    """The LLM picks at most one candidate per query record. It needs no training."""
-    from entity_matching.methods.llm.llm import call_llm, create_prompt, selected_candidate
+def predict_llm(provider, pairs, test_set, combination, seed) -> set[tuple[str, str]]:
+    """The LLM picks at most one candidate per query record. It needs no training, so the seed is not used. Every
+    answer is saved as it arrives (methods/llm/answers.py), so a stopped run continues where it stopped. A call
+    that keeps failing raises an LLMError."""
+    from entity_matching.methods.llm.answers import answer_all
 
-    # TODO: parallel calls, retries, and saving answers as they arrive so a crash does not lose the run
-    predicted = set()
-    for pair in pairs:
-        number = selected_candidate(call_llm(create_prompt(pair.query, pair.candidates), LLM_PROVIDER))
-        if 0 < number <= len(pair.candidates):
-            predicted.add((pair.query.id, pair.candidates[number - 1].id))
-    return predicted
+    answers = answer_all(pairs, provider, llm_answers_file(provider, test_set, combination), LLM_WORKERS[provider])
+    return {(pair.query.id, match) for pair in pairs
+            if (match := answers[(pair.query.dataset.label, pair.query.id)]) is not None}
 
 
 PREDICTORS = {
     "bi_encoder": predict_bi_encoder,
     "deeper": predict_deeper,
     "ditto": predict_ditto,
-    "llm": predict_llm,
+    **{method: partial(predict_llm, provider) for method, provider in LLM_METHODS.items()},
 }
 
 
